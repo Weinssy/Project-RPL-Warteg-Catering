@@ -71,44 +71,54 @@ Kode transaksi memuat penguncian kuota per tanggal untuk menangani pesanan bersa
 
 | Varian | Frontend | Backend dan penyimpanan |
 | --- | --- | --- |
-| GitHub Pages | HTML, CSS, JavaScript | Supabase PostgreSQL melalui library JavaScript dan RPC; tersedia demo localStorage ketika konfigurasi cloud kosong. |
-| Lokal | HTML, CSS, JavaScript | PHP Native, MySQLi, MySQL. |
-
-Kedua varian memiliki konfigurasi dan penyimpanan berbeda. Data localStorage hanya berada pada browser terkait dan tidak tersinkron ke perangkat lain.
+| **Produksi (Vercel — Root)** | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4 | Next.js Route Handlers (`/api/*`), Middleware + HttpOnly Cookie Auth, Vercel Cron (`sin1`), Supabase PostgreSQL (RPC transaksi kuota 120 box & RLS ketat) + Supabase Storage. |
+| **Arsip Lokal (`warteg/warteg/`)** | HTML, CSS, JavaScript | PHP Native, MySQLi, MySQL. |
 
 ```text
 .
-├── .github/workflows/       # Deployment GitHub Pages
-├── index.html               # Pengarah ke aplikasi GitHub Pages
-├── github-pages/
-│   ├── admin/               # Halaman pengelola
-│   ├── assets/              # CSS, JavaScript, konfigurasi, layanan data
-│   ├── supabase/            # Skema PostgreSQL dan fungsi pemesanan
-│   ├── uploads/             # Aset gambar
-│   └── README.md            # Panduan varian GitHub Pages
-├── warteg/warteg/
-│   ├── admin/               # Halaman dan aksi pengelola PHP
-│   ├── config/              # Konfigurasi aplikasi dan MySQL
-│   ├── database/            # Skema, migrasi, dan seed
-│   ├── includes/            # Autentikasi, helper, layanan pesanan/pembayaran
-│   ├── tests/               # Skrip pengujian PHP dan HTTP
-│   └── README.md            # Panduan varian lokal
-├── docs/
-│   ├── designs/             # Mockup HTML dan gambar rancangan UI
-│   └── audits/              # Catatan audit teknis
-└── context.md               # Catatan kebutuhan dan arsitektur proyek
+├── next.config.ts              # Konfigurasi Next.js, security headers, & legacy redirects
+├── vercel.json                 # Konfigurasi Vercel (region sin1 & cron auto-expire)
+├── .env.example                # Template environment variables (Supabase & Cron Secret)
+├── public/uploads/             # Aset gambar bawaan menu, QRIS, & avatar
+├── supabase/
+│   ├── supabase_setup.sql      # Skema PostgreSQL, RPC transaksi 120 box, & seed awal
+│   └── migrations/
+│       └── 20261209_vercel_hardening.sql  # RLS ketat pesanan, Storage buckets, & bulk auto-expire
+├── src/
+│   ├── middleware.ts           # Proteksi rute /admin/* berbasis HttpOnly cookie
+│   ├── lib/                    # Aturan bisnis, format, WhatsApp, auth, & Supabase server client
+│   ├── context/                # CartContext (persistensi keranjang + tanggal pengambilan)
+│   ├── components/             # Komponen UI Pelanggan & AdminShell
+│   └── app/
+│       ├── (customer)/         # /, /checkout, /pembayaran, /cek-status, /invoice, /cara-pemesanan
+│       ├── admin/              # /admin/login dan dashboard /admin/*
+│       └── api/                # Route Handlers Pelanggan, Admin/Owner, Upload Storage, & Cron
+├── tests/
+│   └── business-rules.test.ts  # Pengujian otomatis Vitest (TC-01 s/d TC-09)
+├── warteg/warteg/              # Arsip prototipe PHP Native + MySQL (lokal)
+├── docs/                       # Mockup desain UI & catatan audit teknis
+└── context.md                  # Catatan kebutuhan dan arsitektur proyek
 ```
 
 ## Menjalankan aplikasi
 
-### GitHub Pages dan Supabase
+### Produksi / Lokal — Next.js + Vercel + Supabase
 
-1. Buka [demo web](https://weinssy.github.io/Project-RPL-Warteg-Catering/).
-2. Untuk instalasi sendiri, ikuti [panduan GitHub Pages dan Supabase](github-pages/README.md).
-3. Konfigurasi koneksi berada di `github-pages/assets/js/config.js`; skema awal berada di `github-pages/supabase/supabase_setup.sql`.
-4. Jika konfigurasi cloud dikosongkan, aplikasi menyediakan demo melalui localStorage. Gunakan data fiktif untuk demonstrasi.
-
-Skema yang disertakan masih memiliki kebijakan akses publik yang luas. Autentikasi admin versi web juga masih ditangani di browser. Sebelum penggunaan operasional, perbaiki autentikasi, pembatasan akses database, dan perlindungan data pelanggan. Jangan menaruh service-role key atau rahasia server pada frontend.
+1. Salin `.env.example` menjadi `.env.local`, lalu isi `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, dan `CRON_SECRET`.
+2. Di **Supabase SQL Editor**, pastikan `supabase/supabase_setup.sql` sudah dijalankan, lalu jalankan migrasi keamanan & Storage `supabase/migrations/20261209_vercel_hardening.sql`.
+3. Instal dependensi dan jalankan server pengembangan:
+   ```bash
+   npm install
+   npm run dev
+   ```
+4. Buka `http://localhost:3000` (panel admin di `http://localhost:3000/admin/login`).
+5. Jalankan pengujian otomatis aturan bisnis & build produksi:
+   ```bash
+   npm test
+   npm run typecheck
+   npm run build
+   ```
+6. **Deploy ke Vercel:** Impor repositori ini di dashboard Vercel (Framework Preset: **Next.js**, Root Directory: `.`), masukkan seluruh Environment Variables dari `.env.example`, lalu klik **Deploy**. Vercel otomatis mengaktifkan region `sin1` (Singapura) dan jadwal Cron `/api/cron/expire-orders`.
 
 ### PHP dan MySQL lokal
 

@@ -75,11 +75,12 @@ Repositori mendukung dua lingkungan deployment:
 * **Autentikasi:** PHP Session Auth minimalis untuk peran internal `admin` dan `owner`.
 * **Timezone:** `Asia/Jakarta`.
 
-#### Lingkungan 2: Production Serverless SPA (Folder `github-pages/`)
-* **Hosting Platform:** GitHub Pages (Static Hosting kompatibel 100% tanpa runtime server backend).
-* **Cloud Database & Backend:** Supabase (PostgreSQL 15+ dengan Database Function/RPC `buat_pesanan_katering`, Row Level Security / RLS, dan REST API via `@supabase/supabase-js`).
+#### Lingkungan 2: Production Full-Stack Next.js + Vercel (Root Repositori)
+* **Hosting Platform:** Vercel (Region `sin1` Singapura, Serverless Route Handlers, Edge Middleware, Vercel Cron auto-expire).
+* **Framework Full-Stack:** Next.js 15 (App Router), React 19, TypeScript 5, Tailwind CSS v4, Zod.
+* **Cloud Database & Storage:** Supabase (PostgreSQL 15+ dengan Database Function/RPC `buat_pesanan_katering`, Row Level Security / RLS ketat, dan Supabase Storage untuk bukti bayar privat, foto menu, QRIS, & avatar).
+* **Autentikasi Admin:** HttpOnly Secure Cookie (`warteg_admin_session`) divalidasi di server (`src/lib/auth.ts` + `src/middleware.ts`) terhadap tabel `admin_sessions`.
 * **Mekanisme Transaksi & Concurrency Guard:** PostgreSQL Function ber-keamanan `SECURITY DEFINER` dengan penguncian baris `PERFORM 1 FROM public.kuota_harian WHERE tanggal = p_tanggal FOR UPDATE`.
-* **Offline/Demo Engine:** LocalStorage Fallback otomatis aktif jika koneksi Supabase belum terkonfigurasi.
 
 ---
 
