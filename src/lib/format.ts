@@ -109,17 +109,3 @@ export function isPaidStatus(statusBayar: string): boolean {
   return statusBayar === "berhasil" || statusBayar === "lunas";
 }
 
-export function getBadgeClasses(tone: BadgeMeta["tone"]): string {
-  switch (tone) {
-    case "success":
-      return "bg-[#e8f5e9] text-[#1b6e44] border-[#bbf7d0]";
-    case "info":
-      return "bg-[#eff6ff] text-[#1e40af] border-[#bfdbfe]";
-    case "warning":
-      return "bg-[#fff8ed] text-[#92400e] border-[#fde68a]";
-    case "danger":
-      return "bg-[#ffdad6] text-[#ba1a1a] border-[#fecaca]";
-    default:
-      return "bg-[#f4f3f1] text-[#68544b] border-[#eadfd3]";
-  }
-}

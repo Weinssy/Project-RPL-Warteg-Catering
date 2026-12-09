@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, CheckCircle2, KeyRound, Loader2, Save, Upload } from "lucide-react";
+import { Loading, Notice } from "@/components/ui/Notice";
 import type { AdminUser } from "@/lib/supabase/types";
 
 export default function AdminProfilPage() {
@@ -89,7 +89,7 @@ export default function AdminProfilPage() {
         return;
       }
       setAdmin(json.admin);
-      setSuccessMsg("Profil akun berhasil diperbarui di database.");
+      setSuccessMsg("Profil akun berhasil diperbarui.");
     } finally {
       setSavingProfile(false);
     }
@@ -129,171 +129,179 @@ export default function AdminProfilPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center gap-2 py-12 text-sm text-[#5a4138]">
-        <Loader2 className="h-5 w-5 animate-spin text-[#a33900]" />
-        <span>Memuat profil...</span>
-      </div>
-    );
+    return <Loading>Memuat profil akun...</Loading>;
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="max-w-4xl space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-[#1a1c1a]">Profil Saya</h1>
-        <p className="mt-0.5 text-sm text-[#5a4138]">
-          Perubahan profil dan kata sandi langsung tersinkronisasi ke database Supabase.
+        <h1 className="h-page text-ink">Profil Saya</h1>
+        <p className="mt-0.5 text-sm text-ink-soft">
+          Perbarui biodata akun dan kata sandi staf pengelola.
         </p>
       </div>
 
-      {errorMsg && (
-        <div className="flex items-center gap-2 rounded-2xl bg-[#ffdad6] p-4 text-sm font-semibold text-[#ba1a1a]">
-          <AlertCircle className="h-5 w-5 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-      {successMsg && (
-        <div className="flex items-center gap-2 rounded-2xl bg-[#e8f5e9] p-4 text-sm font-semibold text-[#006947]">
-          <CheckCircle2 className="h-5 w-5 shrink-0" />
-          <span>{successMsg}</span>
-        </div>
-      )}
+      {errorMsg && <Notice tone="bad">{errorMsg}</Notice>}
+      {successMsg && <Notice tone="ok">{successMsg}</Notice>}
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Profile Details */}
-        <form
-          onSubmit={handleSaveProfile}
-          className="space-y-4 rounded-2xl border border-[#e8e4df] bg-white p-6 shadow-xs lg:col-span-7"
-        >
-          <div className="flex items-center gap-4">
+      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+        <form onSubmit={handleSaveProfile} className="card card-pad space-y-4 lg:col-span-7">
+          <h2 className="h-sec text-ink">Biodata Akun</h2>
+
+          <div className="flex flex-wrap items-center gap-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={fotoPreview}
-              alt={nama}
-              className="h-16 w-16 rounded-full border border-[#e8e4df] object-cover"
+              alt={nama || "Foto profil admin"}
+              width={64}
+              height={64}
+              className="h-16 w-16 shrink-0 rounded-ctl border border-rule object-cover"
             />
-            <div>
-              <p className="text-sm font-extrabold text-[#1a1c1a]">{admin?.nama}</p>
-              <p className="text-xs uppercase text-[#a33900]">{admin?.role}</p>
-              <label className="mt-1.5 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#d6c8bc] bg-[#faf9f6] px-3 py-1 text-xs font-bold hover:bg-[#efeeeb]">
-                <Upload className="h-3 w-3 text-[#a33900]" />
-                <span>{uploading ? "Mengunggah..." : "Ganti Foto"}</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleAvatarUpload}
-                  className="hidden"
-                />
-              </label>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-extrabold text-ink">{admin?.nama}</p>
+              <p className="text-xs font-semibold uppercase text-ink-soft">{admin?.role}</p>
             </div>
+          </div>
+
+          <div>
+            <label htmlFor="profil-avatar" className="label">
+              Ganti Foto Profil (Opsional)
+            </label>
+            <input
+              id="profil-avatar"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleAvatarUpload}
+              className="field"
+            />
+            {uploading && <p className="hint">Mengunggah foto profil...</p>}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-bold">Nama Lengkap</label>
+              <label htmlFor="profil-nama" className="label">
+                Nama Lengkap
+              </label>
               <input
+                id="profil-nama"
                 type="text"
                 required
                 value={nama}
                 onChange={(e) => setNama(e.target.value)}
-                className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3 py-2 text-sm"
+                className="field"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold">Username</label>
+              <label htmlFor="profil-user" className="label">
+                Username
+              </label>
               <input
+                id="profil-user"
                 type="text"
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3 py-2 text-sm"
+                className="field"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold">Jabatan</label>
+              <label htmlFor="profil-jabatan" className="label">
+                Jabatan
+              </label>
               <input
+                id="profil-jabatan"
                 type="text"
                 value={jabatan}
                 onChange={(e) => setJabatan(e.target.value)}
-                className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3 py-2 text-sm"
+                className="field"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold">No. HP / WhatsApp</label>
+              <label htmlFor="profil-hp" className="label">
+                Nomor HP / WhatsApp
+              </label>
               <input
-                type="text"
+                id="profil-hp"
+                type="tel"
                 value={noHp}
                 onChange={(e) => setNoHp(e.target.value)}
-                className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3 py-2 text-sm"
+                className="field"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold">Email</label>
+            <label htmlFor="profil-email" className="label">
+              Email
+            </label>
             <input
+              id="profil-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3 py-2 text-sm"
+              className="field"
             />
           </div>
 
           <button
             type="submit"
             disabled={savingProfile || uploading}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#a33900] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#7f2b00] disabled:opacity-50"
+            className="btn btn-primary w-full sm:w-auto"
           >
-            <Save className="h-4 w-4" />
             {savingProfile ? "Menyimpan..." : "Simpan Perubahan Profil"}
           </button>
         </form>
 
-        {/* Change Password */}
-        <form
-          onSubmit={handleChangePassword}
-          className="space-y-4 rounded-2xl border border-[#e8e4df] bg-white p-6 shadow-xs lg:col-span-5"
-        >
-          <h2 className="flex items-center gap-2 text-base font-extrabold text-[#1a1c1a]">
-            <KeyRound className="h-4 w-4 text-[#a33900]" />
-            Ubah Kata Sandi
-          </h2>
+        <form onSubmit={handleChangePassword} className="card card-pad space-y-4 lg:col-span-5">
+          <h2 className="h-sec text-ink">Ubah Kata Sandi</h2>
           <div>
-            <label className="mb-1 block text-xs font-bold">Kata Sandi Saat Ini</label>
+            <label htmlFor="pw-lama" className="label">
+              Kata Sandi Saat Ini
+            </label>
             <input
+              id="pw-lama"
               type="password"
               required
+              autoComplete="current-password"
               value={passwordLama}
               onChange={(e) => setPasswordLama(e.target.value)}
-              className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3 py-2 text-sm"
+              className="field"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">Kata Sandi Baru (Min. 6 Karakter)</label>
+            <label htmlFor="pw-baru" className="label">
+              Kata Sandi Baru (Minimal 6 Karakter)
+            </label>
             <input
+              id="pw-baru"
               type="password"
               required
               minLength={6}
+              autoComplete="new-password"
               value={passwordBaru}
               onChange={(e) => setPasswordBaru(e.target.value)}
-              className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3 py-2 text-sm"
+              className="field"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold">Ulangi Kata Sandi Baru</label>
+            <label htmlFor="pw-konfirm" className="label">
+              Ulangi Kata Sandi Baru
+            </label>
             <input
+              id="pw-konfirm"
               type="password"
               required
               minLength={6}
+              autoComplete="new-password"
               value={konfirmasiPassword}
               onChange={(e) => setKonfirmasiPassword(e.target.value)}
-              className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3 py-2 text-sm"
+              className="field"
             />
           </div>
           <button
             type="submit"
             disabled={savingPassword}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1a1c1a] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#333] disabled:opacity-50"
+            className="btn btn-ink btn-block"
           >
             {savingPassword ? "Memperbarui..." : "Perbarui Kata Sandi"}
           </button>

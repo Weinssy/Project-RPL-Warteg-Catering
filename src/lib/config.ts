@@ -4,7 +4,7 @@ export const WARTEG_CONFIG = {
   ALAMAT: "Jalan BDN 1 Cilandak Barat, Jakarta Selatan",
   TELEPON_DISPLAY: "0857-8342-3626",
   WHATSAPP_NUMBER: "6285783423626",
-  LOKASI_AMBIL: "Warteg Pak Sanam — Jalan BDN 1 Cilandak Barat, Jakarta Selatan (Self-Pickup)",
+  LOKASI_AMBIL: "Warteg Pak Sanam, Jalan BDN 1 Cilandak Barat, Jakarta Selatan (ambil sendiri)",
 
   // Aturan bisnis mutlak (context.md)
   KAPASITAS_HARIAN: 120,

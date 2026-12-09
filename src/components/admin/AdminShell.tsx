@@ -3,21 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import {
-  CalendarDays,
-  CheckSquare,
-  ClipboardList,
-  ExternalLink,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  PlusCircle,
-  QrCode,
-  UserCircle,
-  Users,
-  UtensilsCrossed,
-  X,
-} from "lucide-react";
+import { Modal } from "@/components/ui/Modal";
 import { WARTEG_CONFIG } from "@/lib/config";
 import type { AdminUser } from "@/lib/supabase/types";
 
@@ -29,155 +15,238 @@ interface AdminShellProps {
 export function AdminShell({ admin, children }: AdminShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  const navItems = [
-    { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
-    { href: "/admin/verifikasi", label: "Verifikasi Bayar", icon: CheckSquare },
-    { href: "/admin/pemesan", label: "Daftar Pemesan", icon: ClipboardList },
-    { href: "/admin/rekap", label: "Kalender & Rekap", icon: CalendarDays },
-    { href: "/admin/menu-harian", label: "Menu Harian", icon: UtensilsCrossed },
-    { href: "/admin/tambah-menu", label: "Tambah Menu", icon: PlusCircle },
+  const allNavItems = [
+    { href: "/admin", label: "Dashboard", exact: true },
+    { href: "/admin/verifikasi", label: "Verifikasi Bayar" },
+    { href: "/admin/pemesan", label: "Daftar Pemesan" },
+    { href: "/admin/rekap", label: "Kalender dan Rekap" },
+    { href: "/admin/menu-harian", label: "Menu Harian" },
+    { href: "/admin/tambah-menu", label: "Tambah Menu" },
     ...(admin.role === "owner"
       ? [
-          { href: "/admin/qris", label: "Pengaturan QRIS", icon: QrCode },
-          { href: "/admin/akun", label: "Kelola Akun", icon: Users },
+          { href: "/admin/qris", label: "Pengaturan QRIS" },
+          { href: "/admin/akun", label: "Kelola Akun" },
         ]
       : []),
-    { href: "/admin/profil", label: "Profil Saya", icon: UserCircle },
+    { href: "/admin/profil", label: "Profil Saya" },
   ];
+
+  const mobilePrimary = [
+    { href: "/admin", label: "Beranda", exact: true },
+    { href: "/admin/verifikasi", label: "Verifikasi" },
+    { href: "/admin/pemesan", label: "Pemesan" },
+    { href: "/admin/rekap", label: "Rekap" },
+  ];
+
+  const mobileMoreItems = allNavItems.filter(
+    (item) => !mobilePrimary.some((p) => p.href === item.href)
+  );
+
+  const isActive = (href: string, exact?: boolean) =>
+    exact ? pathname === href : pathname.startsWith(href);
+
+  const moreActive = mobileMoreItems.some((item) => isActive(item.href, item.exact));
 
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
       await fetch("/api/admin/auth/logout", { method: "POST" });
     } finally {
+      setMoreOpen(false);
       router.push("/admin/login");
       router.refresh();
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#faf9f6] text-[#1a1c1a]">
-      {/* Mobile Header */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#e8e4df] bg-[#1a1c1a] px-4 text-white lg:hidden">
-        <button
-          type="button"
-          onClick={() => setSidebarOpen(true)}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg hover:bg-white/10"
-          aria-label="Buka menu sidebar"
-        >
-          <Menu className="h-5 w-5" />
-        </button>
-        <span className="text-sm font-extrabold">{WARTEG_CONFIG.NAMA_WARTEG} • Admin</span>
-        <span className="rounded-md bg-[#a33900] px-2 py-0.5 text-[10px] font-bold uppercase">
-          {admin.role}
-        </span>
+    <div className="min-h-dvh bg-cream text-ink">
+      <a
+        href="#konten"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 btn btn-ink"
+      >
+        Lewati ke konten
+      </a>
+
+      {/* Header tipis khusus mobile/tablet (< lg) */}
+      <header className="sticky top-0 z-30 flex h-12 items-center justify-between border-b border-rule bg-paper px-4 lg:hidden">
+        <Link href="/admin" className="truncate text-sm font-extrabold text-ink">
+          {WARTEG_CONFIG.NAMA_WARTEG}
+        </Link>
+        <span className="badge badge-neutral uppercase">{admin.role}</span>
       </header>
 
-      {/* Backdrop mobile */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-
-      {/* Sidebar */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-[256px] flex-col bg-[#1a1c1a] text-[#e9e8e5] transition-transform duration-200 lg:translate-x-0 ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#a33900] text-white">
-              <UtensilsCrossed className="h-4 w-4" />
-            </span>
-            <div className="leading-tight">
-              <span className="block text-sm font-extrabold text-white">
-                {WARTEG_CONFIG.NAMA_WARTEG}
-              </span>
-              <span className="block text-[11px] text-[#b4b2ae]">Panel Pengelola</span>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setSidebarOpen(false)}
-            className="rounded-lg p-1 hover:bg-white/10 lg:hidden"
-            aria-label="Tutup menu"
-          >
-            <X className="h-4 w-4" />
-          </button>
+      {/* Sidebar kiri khusus layar lebar (lg ke atas) */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-rule bg-paper lg:flex">
+        <div className="border-b border-rule px-5 py-4">
+          <p className="text-base font-extrabold tracking-tight text-ink">
+            {WARTEG_CONFIG.NAMA_WARTEG}
+          </p>
+          <p className="text-xs font-semibold text-ink-soft">Panel Pengelola</p>
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-          {navItems.map((item) => {
-            const active = item.exact
-              ? pathname === item.href
-              : pathname.startsWith(item.href);
+        <nav aria-label="Navigasi panel pengelola" className="flex-1 space-y-1 overflow-y-auto p-3">
+          {allNavItems.map((item) => {
+            const active = isActive(item.href, item.exact);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => setSidebarOpen(false)}
-                className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+                aria-current={active ? "page" : undefined}
+                className={`flex min-h-11 items-center rounded-ctl px-3 text-sm transition-colors ${
                   active
-                    ? "bg-[#a33900] text-white shadow-xs"
-                    : "text-[#e9e8e5] hover:bg-white/10 hover:text-white"
+                    ? "bg-sand font-extrabold text-ink"
+                    : "font-semibold text-ink-soft hover:bg-cream hover:text-ink"
                 }`}
               >
-                <item.icon className="h-4 w-4 shrink-0" />
-                <span>{item.label}</span>
+                {item.label}
               </Link>
             );
           })}
         </nav>
 
-        <div className="border-t border-white/10 p-4">
+        <div className="border-t border-rule p-4">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={admin.foto_url || "/uploads/1.jpeg"}
               alt={admin.nama}
-              className="h-9 w-9 rounded-full border border-white/20 object-cover"
+              width={40}
+              height={40}
+              className="h-10 w-10 shrink-0 rounded-ctl border border-rule object-cover"
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-bold text-white">{admin.nama}</p>
-              <p className="truncate text-[11px] uppercase tracking-wider text-[#fdba74]">
-                {admin.role}
-              </p>
+              <p className="truncate text-sm font-bold text-ink">{admin.nama}</p>
+              <p className="text-xs font-semibold uppercase text-ink-soft">{admin.role}</p>
             </div>
           </div>
 
-          <div className="mt-3 flex gap-2">
+          <div className="mt-3 flex flex-col gap-2">
             <Link
               href="/"
               target="_blank"
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-2 text-xs font-semibold text-white hover:bg-white/20"
+              rel="noopener noreferrer"
+              className="btn btn-secondary btn-block text-xs"
             >
-              <ExternalLink className="h-3.5 w-3.5" />
-              Situs Publik
+              Buka Situs Pelanggan
             </Link>
             <button
               type="button"
               onClick={handleLogout}
               disabled={loggingOut}
-              className="flex items-center justify-center gap-1.5 rounded-lg bg-[#ba1a1a]/90 px-3 py-2 text-xs font-bold text-white hover:bg-[#ba1a1a] disabled:opacity-50"
-              title="Keluar"
+              className="btn btn-bad btn-block text-xs"
             >
-              <LogOut className="h-3.5 w-3.5" />
-              Keluar
+              {loggingOut ? "Keluar..." : "Keluar"}
             </button>
           </div>
         </div>
       </aside>
 
-      {/* Main Content */}
-      <div className="lg:pl-[256px]">
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">{children}</main>
+      {/* Konten utama */}
+      <div className="lg:pl-60">
+        <main id="konten" className="pad-for-bar mx-auto max-w-5xl px-4 py-5 sm:px-6 lg:py-8 lg:pb-10">
+          {children}
+        </main>
       </div>
+
+      {/* Bar navigasi bawah tetap khusus HP/tablet (< lg) */}
+      <nav aria-label="Navigasi bawah pengelola" className="bar-bottom lg:hidden">
+        <div className="grid grid-cols-5">
+          {mobilePrimary.map((item) => {
+            const active = isActive(item.href, item.exact);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`flex min-h-14 items-center justify-center border-t-2 px-1 text-center text-xs font-bold ${
+                  active
+                    ? "border-accent bg-sand text-ink"
+                    : "border-transparent text-ink-soft hover:text-ink"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            aria-expanded={moreOpen}
+            className={`flex min-h-14 items-center justify-center border-t-2 px-1 text-center text-xs font-bold ${
+              moreActive || moreOpen
+                ? "border-accent bg-sand text-ink"
+                : "border-transparent text-ink-soft hover:text-ink"
+            }`}
+          >
+            Lainnya
+          </button>
+        </div>
+      </nav>
+
+      {/* Lembar bawah menu lainnya untuk HP/tablet */}
+      <Modal open={moreOpen} onClose={() => setMoreOpen(false)} title="Menu Pengelola Lainnya">
+        <div className="space-y-3">
+          <div className="flex items-center gap-3 rounded-ctl bg-cream p-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={admin.foto_url || "/uploads/1.jpeg"}
+              alt={admin.nama}
+              width={40}
+              height={40}
+              className="h-10 w-10 shrink-0 rounded-ctl border border-rule object-cover"
+            />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-extrabold text-ink">{admin.nama}</p>
+              <p className="text-xs font-semibold uppercase text-ink-soft">{admin.role}</p>
+            </div>
+          </div>
+
+          <ul className="space-y-2">
+            {mobileMoreItems.map((item) => {
+              const active = isActive(item.href, item.exact);
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={() => setMoreOpen(false)}
+                    aria-current={active ? "page" : undefined}
+                    className={`btn btn-block justify-start ${
+                      active ? "btn-ink" : "btn-secondary"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+
+          <hr className="nota-rule" />
+
+          <div className="flex flex-col gap-2">
+            <Link
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMoreOpen(false)}
+              className="btn btn-secondary btn-block"
+            >
+              Buka Situs Pelanggan
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="btn btn-bad btn-block"
+            >
+              {loggingOut ? "Keluar..." : "Keluar dari Akun"}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

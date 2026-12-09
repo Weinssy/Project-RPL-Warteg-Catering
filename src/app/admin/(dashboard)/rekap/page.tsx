@@ -1,15 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  AlertCircle,
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
-  MessageCircle,
-  Utensils,
-} from "lucide-react";
 import { KitchenStatusBadge, PaymentStatusBadge } from "@/components/customer/StatusBadge";
+import { Empty, Loading, Notice } from "@/components/ui/Notice";
 import { getJakartaTodayISO, getMinPickupDateISO } from "@/lib/business-rules";
 import { formatJamWib, formatRupiah, formatTanggalIndo } from "@/lib/format";
 import type { OrderWithDetails } from "@/lib/supabase/types";
@@ -70,7 +63,7 @@ export default function AdminRekapPage() {
       );
       const json = (await res.json()) as RecapResponse;
       if (!res.ok || !json.ok) {
-        setErrorMsg(json.pesan || "Gagal memuat kalender & rekap pesanan.");
+        setErrorMsg(json.pesan || "Gagal memuat kalender dan rekap pesanan.");
         return;
       }
       setData(json);
@@ -95,7 +88,7 @@ export default function AdminRekapPage() {
   };
 
   const calendarCells = useMemo(() => {
-    const firstWeekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay(); // 0=Min
+    const firstWeekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
     const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
     const cells: Array<{ iso: string | null; day: number | null }> = [];
     for (let i = 0; i < firstWeekday; i++) cells.push({ iso: null, day: null });
@@ -111,49 +104,32 @@ export default function AdminRekapPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-[#1a1c1a]">
-          Kalender Kuota & Rekap Dapur
-        </h1>
-        <p className="mt-0.5 text-sm text-[#5a4138]">
-          Pantau beban produksi harian (maks 120 box) dan total kebutuhan setiap menu per tanggal.
+        <h1 className="h-page text-ink">Kalender Kuota dan Rekap Dapur</h1>
+        <p className="mt-0.5 text-sm text-ink-soft">
+          Pilih tanggal pada kalender untuk melihat total beban produksi dapur (maksimal 120 box).
         </p>
       </div>
 
-      {errorMsg && (
-        <div className="flex items-center gap-2 rounded-2xl bg-[#ffdad6] p-4 text-sm font-semibold text-[#ba1a1a]">
-          <AlertCircle className="h-5 w-5 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
+      {errorMsg && <Notice tone="bad">{errorMsg}</Notice>}
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Calendar */}
-        <div className="rounded-2xl border border-[#e8e4df] bg-white p-5 shadow-xs lg:col-span-7">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-extrabold text-[#1a1c1a]">
+      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+        {/* Kalender bulanan */}
+        <section className="card card-pad lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="h-sec text-ink">
               {MONTH_NAMES[(month - 1) % 12]} {year}
             </h2>
-            <div className="flex gap-1.5">
-              <button
-                type="button"
-                onClick={() => shiftMonth(-1)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#e8e4df] hover:bg-[#f4f3f1]"
-                aria-label="Bulan sebelumnya"
-              >
-                <ChevronLeft className="h-4 w-4" />
+            <div className="flex gap-2">
+              <button type="button" onClick={() => shiftMonth(-1)} className="btn btn-secondary">
+                Bulan lalu
               </button>
-              <button
-                type="button"
-                onClick={() => shiftMonth(1)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#e8e4df] hover:bg-[#f4f3f1]"
-                aria-label="Bulan berikutnya"
-              >
-                <ChevronRight className="h-4 w-4" />
+              <button type="button" onClick={() => shiftMonth(1)} className="btn btn-secondary">
+                Bulan depan
               </button>
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold uppercase text-[#5a4138]">
+          <div className="mt-4 grid grid-cols-7 gap-1 text-center text-xs font-bold text-ink-soft">
             {["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].map((d) => (
               <div key={d} className="py-1">
                 {d}
@@ -161,10 +137,10 @@ export default function AdminRekapPage() {
             ))}
           </div>
 
-          <div className="mt-1 grid grid-cols-7 gap-1.5">
+          <div className="mt-1 grid grid-cols-7 gap-1">
             {calendarCells.map((cell, idx) => {
               if (!cell.iso || !cell.day) {
-                return <div key={`empty-${idx}`} className="h-16 rounded-xl bg-transparent" />;
+                return <div key={`empty-${idx}`} className="min-h-12" aria-hidden="true" />;
               }
               const info = data?.calendar[cell.iso];
               const boxes = info?.total_box ?? 0;
@@ -177,141 +153,138 @@ export default function AdminRekapPage() {
                   key={cell.iso}
                   type="button"
                   onClick={() => setTanggal(cell.iso!)}
-                  className={`flex h-16 flex-col items-center justify-between rounded-xl border p-1.5 text-center transition-colors ${
+                  aria-pressed={selected}
+                  aria-label={`${formatTanggalIndo(cell.iso)}${isToday ? ", hari ini" : ""}, ${boxes} box`}
+                  className={`flex min-h-13 flex-col items-center justify-between rounded-ctl border p-1 text-center transition-colors ${
                     selected
-                      ? "border-[#a33900] bg-[#fff8f5] ring-2 ring-[#a33900]/30"
-                      : isToday
-                      ? "border-[#1a1c1a] bg-white"
-                      : "border-[#e8e4df] bg-white hover:bg-[#faf9f6]"
+                      ? "border-2 border-ink bg-sand font-extrabold"
+                      : "border-rule bg-paper hover:bg-cream"
                   }`}
                 >
-                  <span className="text-xs font-extrabold text-[#1a1c1a]">{cell.day}</span>
+                  <span className={`num text-xs font-extrabold text-ink ${isToday ? "underline underline-offset-2" : ""}`}>
+                    {cell.day}
+                  </span>
                   {boxes > 0 ? (
                     <span
-                      className={`rounded-md px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums ${
+                      className={`num rounded-ctl px-1 text-xs font-bold ${
                         ratio >= 0.9
-                          ? "bg-[#ffdad6] text-[#ba1a1a]"
+                          ? "bg-bad-bg text-bad"
                           : ratio >= 0.5
-                          ? "bg-[#fef3c7] text-[#92400e]"
-                          : "bg-[#e8f5e9] text-[#006947]"
+                          ? "bg-warn-bg text-warn"
+                          : "bg-ok-bg text-ok"
                       }`}
                     >
-                      {boxes} box
+                      {boxes}
                     </span>
                   ) : (
-                    <span className="text-[10px] text-[#b8a9a1]">0</span>
+                    <span className="num text-xs text-ink-soft">0</span>
                   )}
                 </button>
               );
             })}
           </div>
-        </div>
+          <p className="hint mt-3">Angka di bawah tanggal menunjukkan jumlah box terpesan.</p>
+        </section>
 
-        {/* Selected Date Production Recap */}
-        <div className="space-y-5 lg:col-span-5">
-          <div className="rounded-2xl border border-[#e8e4df] bg-white p-5 shadow-xs">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#a33900]">
-              Rekap Produksi Dapur
-            </p>
-            <h2 className="mt-0.5 text-lg font-extrabold text-[#1a1c1a]">
-              {formatTanggalIndo(tanggal)}
-            </h2>
+        {/* Rekap produksi tanggal terpilih */}
+        <section className="card card-pad lg:col-span-5">
+          <p className="text-xs font-bold text-ink-soft">Rekap Produksi Dapur</p>
+          <h2 className="h-sec mt-0.5 text-ink">{formatTanggalIndo(tanggal)}</h2>
 
-            {loading && !data ? (
-              <div className="flex items-center gap-2 py-8 text-xs text-[#5a4138]">
-                <Loader2 className="h-4 w-4 animate-spin text-[#a33900]" />
-                <span>Memuat rekap...</span>
-              </div>
-            ) : (
-              data && (
-                <>
-                  <div className="mt-4 grid grid-cols-2 gap-3">
-                    <div className="rounded-xl bg-[#faf9f6] p-3">
-                      <span className="text-[11px] font-semibold text-[#5a4138]">Total Box</span>
-                      <p className="text-xl font-extrabold text-[#1a1c1a]">
-                        {data.summary.total_box} / {data.kapasitas_harian}
-                      </p>
-                    </div>
-                    <div className="rounded-xl bg-[#faf9f6] p-3">
-                      <span className="text-[11px] font-semibold text-[#5a4138]">Omzet Bersih</span>
-                      <p className="text-base font-extrabold text-[#006947]">
-                        {formatRupiah(data.summary.total_omzet)}
-                      </p>
-                    </div>
+          {loading && !data ? (
+            <Loading>Memuat rekap tanggal terpilih...</Loading>
+          ) : (
+            data && (
+              <>
+                <dl className="mt-4 grid grid-cols-2 gap-3 rounded-ctl bg-cream p-3 text-sm">
+                  <div>
+                    <dt className="text-xs font-semibold text-ink-soft">Total box</dt>
+                    <dd className="num text-xl font-extrabold text-ink">
+                      {data.summary.total_box} / {data.kapasitas_harian}
+                    </dd>
                   </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-ink-soft">Omzet bersih</dt>
+                    <dd className="num text-base font-extrabold text-ok">
+                      {formatRupiah(data.summary.total_omzet)}
+                    </dd>
+                  </div>
+                </dl>
 
-                  <h3 className="mt-5 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#5a4138]">
-                    <Utensils className="h-3.5 w-3.5 text-[#a33900]" />
-                    Kebutuhan Masak per Menu
-                  </h3>
+                <hr className="nota-rule my-4" />
 
-                  {data.menu_recap.length === 0 ? (
-                    <p className="mt-3 rounded-xl bg-[#faf9f6] p-4 text-center text-xs text-[#5a4138]">
-                      Tidak ada jadwal produksi pada tanggal ini.
-                    </p>
-                  ) : (
-                    <ul className="mt-2 divide-y divide-[#f1ece6] text-sm">
-                      {data.menu_recap.map((m) => (
-                        <li
-                          key={`${m.menu_id}-${m.nama_menu}`}
-                          className="flex items-center justify-between py-2.5"
-                        >
-                          <span className="font-bold text-[#1a1c1a]">{m.nama_menu}</span>
-                          <span className="rounded-lg bg-[#fff8f5] px-2.5 py-1 text-xs font-extrabold text-[#a33900]">
-                            {m.total_jumlah} {m.unit}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </>
-              )
-            )}
-          </div>
-        </div>
+                <h3 className="text-sm font-extrabold text-ink">Kebutuhan Masak per Menu</h3>
+
+                {data.menu_recap.length === 0 ? (
+                  <p className="mt-3 text-sm text-ink-soft">
+                    Belum ada jadwal produksi pada tanggal ini.
+                  </p>
+                ) : (
+                  <ul className="mt-3 space-y-2.5 text-sm">
+                    {data.menu_recap.map((m) => (
+                      <li key={`${m.menu_id}-${m.nama_menu}`} className="leader">
+                        <span className="font-bold text-ink">{m.nama_menu}</span>
+                        <span className="leader-dots" aria-hidden="true" />
+                        <span className="num shrink-0 font-extrabold text-ink">
+                          {m.total_jumlah} {m.unit}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )
+          )}
+        </section>
       </div>
 
-      {/* Orders scheduled on selected date */}
-      {data && data.orders.length > 0 && (
-        <div className="rounded-2xl border border-[#e8e4df] bg-white p-5 shadow-xs">
-          <h2 className="text-base font-extrabold text-[#1a1c1a]">
-            Daftar Pesanan ({data.orders.length}) — {formatTanggalIndo(tanggal)}
+      {/* Daftar pesanan pada tanggal terpilih */}
+      {data && (
+        <section className="card card-pad">
+          <h2 className="h-sec text-ink">
+            Pesanan pada {formatTanggalIndo(tanggal)} ({data.orders.length})
           </h2>
-          <div className="mt-4 divide-y divide-[#f1ece6]">
-            {data.orders.map((order) => (
-              <div
-                key={order.id}
-                className="flex flex-wrap items-center justify-between gap-3 py-3"
-              >
-                <div>
-                  <span className="font-mono text-xs font-extrabold text-[#a33900]">
-                    {order.kode}
-                  </span>
-                  <p className="text-sm font-bold text-[#1a1c1a]">
-                    {order.nama_pelanggan} • {order.total_box} box • Ambil{" "}
-                    {formatJamWib(order.jam_ambil)}
-                  </p>
-                  <p className="text-xs text-[#5a4138]">
-                    {order.items.map((it) => `${it.nama_menu} (${it.jumlah})`).join(", ")}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <PaymentStatusBadge statusBayar={order.status_bayar} />
-                  <KitchenStatusBadge status={order.status} />
-                  <a
-                    href={buildAdminNotifyWaUrl(order, "siap_diambil")}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#006947] px-2.5 py-1.5 text-xs font-bold text-white hover:bg-[#005237]"
-                  >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    WA Pelanggan
-                  </a>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+
+          {data.orders.length === 0 ? (
+            <div className="mt-3">
+              <Empty>Tidak ada pesanan aktif pada tanggal ini.</Empty>
+            </div>
+          ) : (
+            <ul className="mt-4 divide-y divide-rule">
+              {data.orders.map((order) => (
+                <li
+                  key={order.id}
+                  className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div>
+                    <p className="text-sm font-extrabold text-ink">
+                      {order.kode} ({order.nama_pelanggan})
+                    </p>
+                    <p className="text-xs text-ink-soft">
+                      {order.total_box} box | Ambil {formatJamWib(order.jam_ambil)}
+                    </p>
+                    <p className="mt-1 text-xs text-ink-soft">
+                      {order.items.map((it) => `${it.nama_menu} (${it.jumlah})`).join(", ")}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <PaymentStatusBadge statusBayar={order.status_bayar} />
+                    <KitchenStatusBadge status={order.status} />
+                    <a
+                      href={buildAdminNotifyWaUrl(order, "siap_diambil")}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-ok w-full sm:w-auto"
+                    >
+                      WhatsApp Pelanggan
+                    </a>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
     </div>
   );

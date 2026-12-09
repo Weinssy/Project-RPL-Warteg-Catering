@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, CheckCircle2, Loader2, Trash2, UserPlus } from "lucide-react";
+import { Empty, Loading, Notice } from "@/components/ui/Notice";
 import { formatDateTimeWib } from "@/lib/format";
 
 interface StaffItem {
@@ -94,140 +94,127 @@ export default function AdminAkunPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-[#1a1c1a]">
-          Manajemen Akun Staf & Owner
-        </h1>
-        <p className="mt-0.5 text-sm text-[#5a4138]">
-          Khusus Owner. Kata sandi dienkripsi menggunakan bcrypt (`pgcrypto`) langsung di PostgreSQL.
+        <h1 className="h-page text-ink">Manajemen Akun Staf dan Owner</h1>
+        <p className="mt-0.5 text-sm text-ink-soft">
+          Khusus Owner. Kata sandi dienkripsi dengan bcrypt langsung di database.
         </p>
       </div>
 
-      {errorMsg && (
-        <div className="flex items-center gap-2 rounded-2xl bg-[#ffdad6] p-4 text-sm font-semibold text-[#ba1a1a]">
-          <AlertCircle className="h-5 w-5 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-      {successMsg && (
-        <div className="flex items-center gap-2 rounded-2xl bg-[#e8f5e9] p-4 text-sm font-semibold text-[#006947]">
-          <CheckCircle2 className="h-5 w-5 shrink-0" />
-          <span>{successMsg}</span>
-        </div>
-      )}
+      {errorMsg && <Notice tone="bad">{errorMsg}</Notice>}
+      {successMsg && <Notice tone="ok">{successMsg}</Notice>}
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Create Form */}
-        <form
-          onSubmit={handleCreate}
-          className="space-y-4 rounded-2xl border border-[#e8e4df] bg-white p-5 shadow-xs lg:col-span-5"
-        >
-          <h2 className="text-base font-extrabold text-[#1a1c1a]">Tambah Akun Baru</h2>
-          <div>
-            <label className="mb-1 block text-xs font-bold">Username</label>
-            <input
-              type="text"
-              required
-              minLength={3}
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="staf_dapur"
-              className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-bold">Nama Lengkap</label>
-            <input
-              type="text"
-              required
-              value={nama}
-              onChange={(e) => setNama(e.target.value)}
-              placeholder="Siti Rahmawati"
-              className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-bold">Kata Sandi (Min. 6 Karakter)</label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-bold">Peran (Role)</label>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value === "owner" ? "owner" : "admin")}
-              className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3 py-2 text-sm"
-            >
-              <option value="admin">Admin Operasional</option>
-              <option value="owner">Owner (Akses Penuh)</option>
-            </select>
-          </div>
-          <button
-            type="submit"
-            disabled={creating}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#a33900] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#7f2b00] disabled:opacity-50"
-          >
-            <UserPlus className="h-4 w-4" />
-            {creating ? "Menyimpan..." : "Buat Akun Staf"}
-          </button>
-        </form>
-
-        {/* List */}
-        <div className="rounded-2xl border border-[#e8e4df] bg-white p-5 shadow-xs lg:col-span-7">
-          <h2 className="text-base font-extrabold text-[#1a1c1a]">
-            Daftar Akun Terdaftar ({accounts.length})
-          </h2>
+      {/* Di HP: daftar akun tampil dulu di atas, diikuti form tambah akun */}
+      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+        <section className="card card-pad lg:col-span-7">
+          <h2 className="h-sec text-ink">Daftar Akun Terdaftar ({accounts.length})</h2>
 
           {loading ? (
-            <div className="flex items-center gap-2 py-8 text-sm text-[#5a4138]">
-              <Loader2 className="h-4 w-4 animate-spin text-[#a33900]" />
-              <span>Memuat akun...</span>
+            <Loading>Memuat daftar akun...</Loading>
+          ) : accounts.length === 0 ? (
+            <div className="mt-3">
+              <Empty>Belum ada akun staf terdaftar.</Empty>
             </div>
           ) : (
-            <div className="mt-4 divide-y divide-[#f1ece6]">
+            <ul className="mt-4 divide-y divide-rule">
               {accounts.map((acc) => (
-                <div
+                <li
                   key={acc.id}
-                  className="flex items-center justify-between gap-3 py-3"
+                  className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-[#1a1c1a]">{acc.nama}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-extrabold text-ink">{acc.nama}</span>
                       <span
-                        className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase ${
-                          acc.role === "owner"
-                            ? "bg-[#fff8f5] text-[#a33900]"
-                            : "bg-[#eff6ff] text-[#1e40af]"
+                        className={`badge uppercase ${
+                          acc.role === "owner" ? "badge-warn" : "badge-neutral"
                         }`}
                       >
                         {acc.role}
                       </span>
                     </div>
-                    <p className="text-xs text-[#5a4138]">
-                      @{acc.username} • Login terakhir:{" "}
+                    <p className="text-xs text-ink-soft">
+                      @{acc.username} | Login terakhir:{" "}
                       {acc.terakhir_login ? formatDateTimeWib(acc.terakhir_login) : "Belum pernah"}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleDelete(acc)}
-                    className="rounded-lg border border-[#fecaca] p-2 text-[#ba1a1a] hover:bg-[#ffdad6]"
-                    title="Hapus akun"
+                    className="btn btn-secondary w-full text-bad sm:w-auto"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    Hapus Akun
                   </button>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </div>
+        </section>
+
+        <form onSubmit={handleCreate} className="card card-pad space-y-4 lg:col-span-5">
+          <h2 className="h-sec text-ink">Tambah Akun Baru</h2>
+          <div>
+            <label htmlFor="akun-user" className="label">
+              Username
+            </label>
+            <input
+              id="akun-user"
+              type="text"
+              required
+              minLength={3}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Contoh: staf_dapur"
+              className="field"
+            />
+          </div>
+          <div>
+            <label htmlFor="akun-nama" className="label">
+              Nama Lengkap
+            </label>
+            <input
+              id="akun-nama"
+              type="text"
+              required
+              value={nama}
+              onChange={(e) => setNama(e.target.value)}
+              placeholder="Contoh: Siti Rahmawati"
+              className="field"
+            />
+          </div>
+          <div>
+            <label htmlFor="akun-pass" className="label">
+              Kata Sandi (Minimal 6 Karakter)
+            </label>
+            <input
+              id="akun-pass"
+              type="password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="field"
+            />
+          </div>
+          <div>
+            <label htmlFor="akun-role" className="label">
+              Peran Akun
+            </label>
+            <select
+              id="akun-role"
+              value={role}
+              onChange={(e) => setRole(e.target.value === "owner" ? "owner" : "admin")}
+              className="field"
+            >
+              <option value="admin">Admin Operasional</option>
+              <option value="owner">Owner (Akses Penuh)</option>
+            </select>
+          </div>
+          <button type="submit" disabled={creating} className="btn btn-primary btn-block">
+            {creating ? "Menyimpan..." : "Buat Akun Staf"}
+          </button>
+        </form>
       </div>
     </div>
   );

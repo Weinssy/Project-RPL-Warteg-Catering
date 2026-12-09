@@ -1,43 +1,379 @@
 @import "tailwindcss";
 
-@theme inline {
+/*
+  Sistem desain Warteg Pak Sanam.
+  Arah: palet krem, espresso, satu aksen terakota dari mockup pemilik (docs/designs).
+  Warna ok/warn/bad hanya untuk status pesanan dan pesan galat, bukan dekorasi.
+  Radius: kontrol 6px, kartu 10px, tidak ada bentuk kapsul.
+  Bayangan: hanya untuk lapisan yang melayang (bar bawah, dialog).
+  Motif identitas: garis putus-putus seperti nota fisik dan kolom harga bertitik
+  seperti papan menu warteg (.nota-rule, .leader).
+*/
+
+@theme {
   --color-cream: #faf7f2;
-  --color-espresso: #231815;
-  --color-muted: #68544b;
-  --color-terracotta: #9e3700;
-  --color-terracotta-dark: #7f2b00;
-  --color-terracotta-soft: #fff8f5;
-  --color-border-warm: #eadfd3;
-  --color-surface-low: #f4f3f1;
-  --color-sidebar: #1a1c1a;
-  --font-sans: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --color-sand: #efe7dc;
+  --color-paper: #ffffff;
+  --color-ink: #231815;
+  --color-ink-soft: #5c4a41;
+  --color-rule: #e3d6c8;
+  --color-edge: #8c7a6b;
+  --color-accent: #9e3700;
+  --color-accent-deep: #7f2b00;
+  --color-ok: #14633d;
+  --color-ok-bg: #e6f4ea;
+  --color-warn: #7a3b00;
+  --color-warn-bg: #fdf0d5;
+  --color-bad: #a4161a;
+  --color-bad-bg: #fde7e5;
+  --radius-ctl: 6px;
+  --radius-card: 10px;
+  --font-sans: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", system-ui, sans-serif;
 }
 
-:root {
-  color-scheme: light;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-wrap: anywhere;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  button:not(:disabled),
+  a[href],
+  summary,
+  select:not(:disabled),
+  label[for],
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="file"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .on-dark :focus-visible {
+    outline-color: var(--color-cream);
+  }
 }
 
-html {
-  scroll-behavior: smooth;
+@layer components {
+  /* Tipografi fluid: mengikuti lebar layar dan tetap bisa di-zoom */
+  .h-display {
+    font-size: clamp(1.75rem, 1.25rem + 2.4vw, 2.75rem);
+    line-height: 1.12;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .h-page {
+    font-size: clamp(1.5rem, 1.2rem + 1.3vw, 2rem);
+    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .h-sec {
+    font-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+    line-height: 1.3;
+    font-weight: 800;
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+  @media (min-width: 640px) {
+    .wrap {
+      padding-inline: 1.5rem;
+    }
+  }
+
+  /* Ruang untuk bar tetap di bawah layar agar konten terakhir tetap terjangkau */
+  .pad-for-bar {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-ctl);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+  }
+  .btn-primary {
+    background: var(--color-accent);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled),
+  .btn-primary:active:not(:disabled) {
+    background: var(--color-accent-deep);
+  }
+  .btn-secondary {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    border-color: var(--color-edge);
+  }
+  .btn-secondary:hover:not(:disabled),
+  .btn-secondary:active:not(:disabled) {
+    background: var(--color-sand);
+  }
+  .btn-ok {
+    background: var(--color-ok);
+    color: #fff;
+  }
+  .btn-ok:hover:not(:disabled),
+  .btn-ok:active:not(:disabled) {
+    background: #0e4a2d;
+  }
+  .btn-bad {
+    background: var(--color-bad);
+    color: #fff;
+  }
+  .btn-bad:hover:not(:disabled),
+  .btn-bad:active:not(:disabled) {
+    background: #7f0f13;
+  }
+  .btn-ink {
+    background: var(--color-ink);
+    color: var(--color-cream);
+  }
+  .btn-ink:hover:not(:disabled),
+  .btn-ink:active:not(:disabled) {
+    background: #3b2c26;
+  }
+  .btn-block {
+    width: 100%;
+  }
+
+  .link {
+    color: var(--color-accent);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .link:hover {
+    color: var(--color-accent-deep);
+  }
+
+  .label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+  .hint {
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--color-ink-soft);
+  }
+  /* 16px agar Safari iOS tidak memperbesar halaman saat kolom difokuskan */
+  .field {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-edge);
+    border-radius: var(--radius-ctl);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  .field::placeholder {
+    color: var(--color-ink-soft);
+    opacity: 0.8;
+  }
+  .field:focus {
+    border-color: var(--color-accent);
+  }
+  .field:disabled {
+    background: var(--color-sand);
+  }
+
+  .card {
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-card);
+  }
+  .card-pad {
+    padding: 1rem;
+  }
+  @media (min-width: 640px) {
+    .card-pad {
+      padding: 1.25rem;
+    }
+  }
+
+  .muted {
+    color: var(--color-ink-soft);
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Status nyata (pembayaran, dapur). Selalu berupa teks, bukan hanya warna */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .badge-ok {
+    background: var(--color-ok-bg);
+    color: var(--color-ok);
+  }
+  .badge-warn {
+    background: var(--color-warn-bg);
+    color: var(--color-warn);
+  }
+  .badge-bad {
+    background: var(--color-bad-bg);
+    color: var(--color-bad);
+  }
+  .badge-neutral {
+    background: var(--color-sand);
+    color: var(--color-ink);
+  }
+
+  .notice {
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-ctl);
+    font-size: 0.9375rem;
+    background: var(--color-sand);
+    color: var(--color-ink);
+  }
+  .notice strong {
+    font-weight: 800;
+  }
+  .notice-ok {
+    background: var(--color-ok-bg);
+    color: var(--color-ok);
+  }
+  .notice-warn {
+    background: var(--color-warn-bg);
+    color: var(--color-warn);
+  }
+  .notice-bad {
+    background: var(--color-bad-bg);
+    color: var(--color-bad);
+  }
+
+  /* Motif nota: garis putus-putus dan kolom harga bertitik */
+  .nota-rule {
+    border: 0;
+    border-top: 2px dashed #c9b8a6;
+    margin: 0.75rem 0;
+  }
+  .leader {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+  .leader-dots {
+    flex: 1 1 auto;
+    min-width: 0.75rem;
+    border-bottom: 2px dotted #c9b8a6;
+    transform: translateY(-0.25rem);
+  }
+
+  /* Bar tetap di bawah layar: satu-satunya lapisan melayang, jadi satu-satunya bayangan */
+  .bar-bottom {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 30;
+    background: var(--color-paper);
+    border-top: 1px solid var(--color-rule);
+    box-shadow: 0 -4px 16px rgb(35 24 21 / 0.08);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* Dialog native: lembar dari bawah di HP, kotak di tengah di layar lebar */
+  dialog.sheet {
+    margin: auto 0 0;
+    padding: 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 90dvh;
+    overflow-y: auto;
+    border: 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    box-shadow: 0 -8px 32px rgb(35 24 21 / 0.2);
+  }
+  dialog.sheet::backdrop {
+    background: rgb(35 24 21 / 0.55);
+  }
+  @media (min-width: 640px) {
+    dialog.sheet {
+      margin: auto;
+      max-width: 34rem;
+      border-radius: var(--radius-card);
+    }
+  }
 }
 
-body {
-  background-color: #faf7f2;
-  color: #231815;
-  font-family: var(--font-plus-jakarta-sans), "Plus Jakarta Sans", system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
-}
-
-button:not(:disabled),
-a[href],
-select:not(:disabled),
-summary {
-  cursor: pointer;
-}
-
-:focus-visible {
-  outline: 2.5px solid #9e3700;
-  outline-offset: 2px;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @media print {
@@ -49,7 +385,6 @@ summary {
     color: #000000 !important;
   }
   .print-sheet {
-    box-shadow: none !important;
     border: none !important;
     margin: 0 !important;
     padding: 0 !important;

@@ -9,10 +9,14 @@ export default function CustomerLayout({
 }) {
   return (
     <CartProvider>
-      <div className="flex min-h-screen flex-col">
+      <div className="flex min-h-dvh flex-col">
         <CustomerNavbar />
-        <main className="flex-1">{children}</main>
-        <CustomerFooter />
+        <main id="konten" className="flex-1">
+          {children}
+        </main>
+        <div className="pad-for-bar md:pb-0">
+          <CustomerFooter />
+        </div>
       </div>
     </CartProvider>
   );

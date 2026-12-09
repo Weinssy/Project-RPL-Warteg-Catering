@@ -1,88 +1,71 @@
 import Link from "next/link";
-import { Clock, MapPin, Phone, UtensilsCrossed } from "lucide-react";
 import { WARTEG_CONFIG } from "@/lib/config";
 
 export function CustomerFooter() {
   return (
-    <footer className="no-print mt-16 border-t border-[#eadfd3] bg-[#231815] text-[#faf7f2]">
-      <div className="mx-auto grid max-w-[1180px] gap-8 px-4 py-12 sm:px-6 md:grid-cols-3">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#9e3700] text-white">
-              <UtensilsCrossed className="h-5 w-5" />
-            </span>
-            <span className="text-lg font-extrabold tracking-tight">
-              {WARTEG_CONFIG.NAMA_WARTEG}
-            </span>
-          </div>
-          <p className="mt-3 text-sm leading-relaxed text-[#d7ccc8]">
-            Layanan pre-order katering nasi box rumahan dengan kapasitas dapur{" "}
-            <strong className="text-white">{WARTEG_CONFIG.KAPASITAS_HARIAN} box/hari</strong>.
-            Seluruh pesanan diambil langsung di warteg (<em>self-pickup</em>) dan disertai nota fisik
-            asli saat pengambilan.
-          </p>
-        </div>
-
-        <div>
-          <h3 className="text-sm font-bold uppercase tracking-wider text-[#fdba74]">
-            Lokasi & Operasional
-          </h3>
-          <ul className="mt-3 space-y-2.5 text-sm text-[#e7ddd5]">
-            <li className="flex items-start gap-2.5">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#fd6b36]" />
-              <span>{WARTEG_CONFIG.ALAMAT}</span>
-            </li>
-            <li className="flex items-center gap-2.5">
-              <Clock className="h-4 w-4 shrink-0 text-[#fd6b36]" />
-              <span>
-                Pengambilan: Setiap hari, {WARTEG_CONFIG.JAM_BUKA} – {WARTEG_CONFIG.JAM_TUTUP} WIB
-              </span>
-            </li>
-            <li className="flex items-center gap-2.5">
-              <Phone className="h-4 w-4 shrink-0 text-[#fd6b36]" />
+    <footer className="no-print mt-12 border-t border-rule bg-ink text-cream on-dark">
+      <div className="wrap py-8 sm:py-10">
+        <div className="grid gap-6 md:grid-cols-12 md:items-start">
+          <div className="md:col-span-7">
+            <p className="text-lg font-extrabold tracking-tight">{WARTEG_CONFIG.NAMA_WARTEG}</p>
+            <p className="mt-2 max-w-prose text-sm text-sand">
+              Layanan pre-order katering nasi box rumahan dengan kapasitas dapur{" "}
+              {WARTEG_CONFIG.KAPASITAS_HARIAN} box per hari. Pesanan diambil mandiri di lokasi
+              warteg beserta nota fisik asli.
+            </p>
+            <p className="mt-3 text-sm text-sand">
+              {WARTEG_CONFIG.ALAMAT}. Pengambilan pukul {WARTEG_CONFIG.JAM_BUKA} s.d.{" "}
+              {WARTEG_CONFIG.JAM_TUTUP} WIB.{" "}
               <a
                 href={`https://wa.me/${WARTEG_CONFIG.WHATSAPP_NUMBER}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline decoration-[#fd6b36]/60 underline-offset-4 hover:text-white"
+                className="font-bold text-cream underline underline-offset-4"
               >
                 WhatsApp {WARTEG_CONFIG.TELEPON_DISPLAY}
               </a>
-            </li>
-          </ul>
+            </p>
+          </div>
+
+          <nav aria-label="Tautan footer" className="md:col-span-5 md:text-right">
+            <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-sand md:justify-end">
+              <li>
+                <Link href="/" className="inline-flex min-h-11 items-center hover:text-cream">
+                  Katalog Menu
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/checkout"
+                  className="inline-flex min-h-11 items-center hover:text-cream"
+                >
+                  Keranjang
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/cara-pemesanan"
+                  className="inline-flex min-h-11 items-center hover:text-cream"
+                >
+                  Cara Pesan
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/cek-status"
+                  className="inline-flex min-h-11 items-center hover:text-cream"
+                >
+                  Cek Status
+                </Link>
+              </li>
+            </ul>
+          </nav>
         </div>
 
-        <div>
-          <h3 className="text-sm font-bold uppercase tracking-wider text-[#fdba74]">
-            Tautan Pelanggan
-          </h3>
-          <ul className="mt-3 space-y-2 text-sm text-[#e7ddd5]">
-            <li>
-              <Link href="/" className="hover:text-white">
-                Katalog & Cek Kuota Harian
-              </Link>
-            </li>
-            <li>
-              <Link href="/checkout" className="hover:text-white">
-                Keranjang & Checkout
-              </Link>
-            </li>
-            <li>
-              <Link href="/cara-pemesanan" className="hover:text-white">
-                Panduan & Ketentuan Pemesanan
-              </Link>
-            </li>
-            <li>
-              <Link href="/cek-status" className="hover:text-white">
-                Cek Status Pesanan via WhatsApp
-              </Link>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <div className="border-t border-white/10 py-4 text-center text-xs text-[#b8a9a1]">
-        © {new Date().getFullYear()} {WARTEG_CONFIG.NAMA_WARTEG} • Sistem Informasi Katering Berbasis Web
+        <hr className="my-5 border-white/15" />
+        <p className="text-xs text-sand">
+          {WARTEG_CONFIG.NAMA_WARTEG}, Cilandak Barat, Jakarta Selatan. Semua harga dalam Rupiah.
+        </p>
       </div>
     </footer>
   );

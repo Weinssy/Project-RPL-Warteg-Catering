@@ -1,15 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  AlertCircle,
-  CheckCircle2,
-  Loader2,
-  MessageCircle,
-  RefreshCw,
-  XCircle,
-} from "lucide-react";
 import { KitchenStatusBadge, PaymentStatusBadge } from "@/components/customer/StatusBadge";
+import { Modal } from "@/components/ui/Modal";
+import { Empty, Loading, Notice } from "@/components/ui/Notice";
 import {
   formatDateTimeWib,
   formatJamWib,
@@ -80,7 +74,7 @@ export default function AdminVerifikasiPage() {
         setErrorMsg(json.pesan || "Gagal menyetujui pembayaran.");
         return;
       }
-      setActionMsg(`Pembayaran pesanan ${order.kode} berhasil diverifikasi LUNAS.`);
+      setActionMsg(`Pembayaran pesanan ${order.kode} berhasil diverifikasi lunas.`);
       await loadOrders(filterBayar);
     } finally {
       setProcessingId(null);
@@ -115,162 +109,142 @@ export default function AdminVerifikasiPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[#1a1c1a]">
-            Verifikasi Pembayaran QRIS
-          </h1>
-          <p className="mt-0.5 text-sm text-[#5a4138]">
-            Cocokkan nominal bersih pada bukti transfer asli dari pelanggan sebelum menyetujui
-            LUNAS.
+          <h1 className="h-page text-ink">Verifikasi Pembayaran QRIS</h1>
+          <p className="mt-0.5 text-sm text-ink-soft">
+            Cocokkan nominal bersih pada bukti transfer asli sebelum menyetujui lunas.
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => loadOrders(filterBayar)}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#e8e4df] bg-white px-3.5 py-2 text-xs font-bold text-[#1a1c1a] hover:bg-[#f4f3f1]"
+          disabled={loading}
+          className="btn btn-secondary w-full sm:w-auto"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          Muat Ulang
+          {loading ? "Memuat..." : "Muat ulang"}
         </button>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex flex-wrap gap-2">
+      {/* Tab filter yang dapat digulir horizontal di HP */}
+      <div
+        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+        role="tablist"
+        aria-label="Filter status verifikasi pembayaran"
+      >
         {TABS.map((tab) => (
           <button
             key={tab.key}
             type="button"
+            role="tab"
+            aria-selected={filterBayar === tab.key}
             onClick={() => setFilterBayar(tab.key)}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
-              filterBayar === tab.key
-                ? "bg-[#a33900] text-white"
-                : "border border-[#e8e4df] bg-white text-[#5a4138] hover:bg-[#f4f3f1]"
-            }`}
+            className={`btn shrink-0 ${filterBayar === tab.key ? "btn-ink" : "btn-secondary"}`}
           >
             {tab.label}
           </button>
         ))}
       </div>
 
-      {errorMsg && (
-        <div className="flex items-center gap-2 rounded-2xl bg-[#ffdad6] p-4 text-sm font-semibold text-[#ba1a1a]">
-          <AlertCircle className="h-5 w-5 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-
-      {actionMsg && (
-        <div className="flex items-center gap-2 rounded-2xl bg-[#e8f5e9] p-4 text-sm font-semibold text-[#1b6e44]">
-          <CheckCircle2 className="h-5 w-5 shrink-0" />
-          <span>{actionMsg}</span>
-        </div>
-      )}
+      {errorMsg && <Notice tone="bad">{errorMsg}</Notice>}
+      {actionMsg && <Notice tone="ok">{actionMsg}</Notice>}
 
       {loading ? (
-        <div className="flex items-center gap-2 py-12 text-sm text-[#5a4138]">
-          <Loader2 className="h-5 w-5 animate-spin text-[#a33900]" />
-          <span>Memuat data pembayaran...</span>
-        </div>
+        <Loading>Memuat antrean verifikasi pembayaran...</Loading>
       ) : orders.length === 0 ? (
-        <div className="rounded-2xl border border-[#e8e4df] bg-white p-10 text-center text-sm text-[#5a4138]">
-          Tidak ada pesanan pada kategori ini.
-        </div>
+        <Empty>Tidak ada pesanan pada kategori verifikasi ini.</Empty>
       ) : (
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2">
           {orders.map((order) => {
             const paid = isPaidStatus(order.status_bayar);
             const hasProof = Boolean(order.bukti_bayar_url);
 
             return (
-              <article
-                key={order.id}
-                className="flex flex-col rounded-2xl border border-[#e8e4df] bg-white p-5 shadow-xs"
-              >
-                <div className="flex items-start justify-between gap-2">
+              <article key={order.id} className="card card-pad flex flex-col space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <span className="font-mono text-sm font-extrabold text-[#a33900]">
-                      {order.kode}
-                    </span>
-                    <h2 className="text-base font-extrabold text-[#1a1c1a]">
-                      {order.nama_pelanggan}
-                    </h2>
-                    <p className="text-xs text-[#5a4138]">
-                      WA: {order.no_wa} • {order.total_box} box • Ambil{" "}
-                      {formatTanggalSingkat(order.tanggal_ambil)} {formatJamWib(order.jam_ambil)}
+                    <h2 className="h-sec text-ink">{order.kode}</h2>
+                    <p className="text-sm font-bold text-ink">{order.nama_pelanggan}</p>
+                    <p className="text-xs text-ink-soft">
+                      WA: {order.no_wa} | {order.total_box} box | Ambil{" "}
+                      {formatTanggalSingkat(order.tanggal_ambil)}, {formatJamWib(order.jam_ambil)}
                     </p>
                   </div>
-                  <div className="flex flex-col items-end gap-1">
+                  <div className="flex flex-wrap gap-1.5">
                     <PaymentStatusBadge statusBayar={order.status_bayar} />
                     <KitchenStatusBadge status={order.status} />
                   </div>
                 </div>
 
-                {/* Financial breakdown */}
-                <div className="mt-3 rounded-xl bg-[#faf9f6] p-3 text-xs">
-                  <div className="flex justify-between text-[#5a4138]">
-                    <span>Subtotal</span>
-                    <span>{formatRupiah(order.total_harga)}</span>
+                <div className="space-y-1.5 rounded-ctl bg-cream p-3 text-sm">
+                  <div className="leader">
+                    <span className="text-ink-soft">Subtotal</span>
+                    <span className="leader-dots" aria-hidden="true" />
+                    <span className="num font-semibold text-ink">
+                      {formatRupiah(order.total_harga)}
+                    </span>
                   </div>
                   {order.diskon > 0 && (
-                    <div className="flex justify-between font-semibold text-[#006947]">
-                      <span>Voucher Diskon 5%</span>
-                      <span>-{formatRupiah(order.diskon)}</span>
+                    <div className="leader text-ok">
+                      <span>Diskon 5%</span>
+                      <span className="leader-dots" aria-hidden="true" />
+                      <span className="num font-semibold">-{formatRupiah(order.diskon)}</span>
                     </div>
                   )}
-                  <div className="mt-1 flex justify-between border-t border-[#e8e4df] pt-1.5 text-sm font-extrabold text-[#1a1c1a]">
-                    <span>Tagihan Bersih</span>
-                    <span className="text-[#a33900]">{formatRupiah(order.nominal_bayar)}</span>
+                  <div className="leader pt-1 font-extrabold text-ink">
+                    <span>Tagihan bersih</span>
+                    <span className="leader-dots" aria-hidden="true" />
+                    <span className="num">{formatRupiah(order.nominal_bayar)}</span>
                   </div>
                 </div>
 
-                {/* Proof image — NO fake sample image fallback */}
-                <div className="mt-3">
-                  <p className="mb-1.5 text-xs font-bold text-[#5a4138]">
-                    Bukti Transfer Pelanggan{" "}
-                    {order.bukti_bayar_pada ? `(${formatDateTimeWib(order.bukti_bayar_pada)})` : ""}
+                <div>
+                  <p className="mb-1.5 text-xs font-bold text-ink-soft">
+                    Bukti transfer pelanggan
+                    {order.bukti_bayar_pada ? ` (${formatDateTimeWib(order.bukti_bayar_pada)})` : ""}
                   </p>
                   {hasProof && order.bukti_bayar_url ? (
                     <a
                       href={order.bukti_bayar_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="block overflow-hidden rounded-xl border border-[#e8e4df] bg-[#faf9f6] p-2"
+                      className="block rounded-ctl border border-rule bg-cream p-2"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={order.bukti_bayar_url}
-                        alt={`Bukti bayar ${order.kode}`}
-                        className="mx-auto max-h-56 rounded-lg object-contain"
+                        alt={`Bukti pembayaran ${order.kode}`}
+                        width={400}
+                        height={300}
+                        className="mx-auto max-h-56 w-auto object-contain"
                       />
+                      <span className="mt-1.5 block text-center text-xs font-bold text-accent underline underline-offset-4">
+                        Buka gambar penuh di tab baru
+                      </span>
                     </a>
                   ) : (
-                    <div className="rounded-xl border border-dashed border-[#d6c8bc] bg-[#faf9f6] p-6 text-center text-xs font-semibold text-[#5a4138]">
+                    <p className="rounded-ctl border border-dashed border-edge bg-cream p-4 text-center text-sm text-ink-soft">
                       Pelanggan belum mengunggah bukti pembayaran. Persetujuan dinonaktifkan hingga
                       bukti asli tersedia.
-                    </div>
+                    </p>
                   )}
                 </div>
 
                 {order.alasan_tolak && (
-                  <p className="mt-2 rounded-lg bg-[#ffdad6] px-3 py-1.5 text-xs font-semibold text-[#ba1a1a]">
-                    Alasan tolak: {order.alasan_tolak}
-                  </p>
+                  <Notice tone="bad">Alasan tolak: {order.alasan_tolak}</Notice>
                 )}
 
-                {/* Actions */}
-                <div className="mt-auto flex flex-wrap gap-2 pt-4">
+                <div className="mt-auto flex flex-col gap-2 pt-2 sm:flex-row">
                   {order.status_bayar === "menunggu_verifikasi" && (
                     <>
                       <button
                         type="button"
                         disabled={!hasProof || processingId === order.id}
                         onClick={() => handleApprove(order)}
-                        className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#006947] px-3.5 py-2.5 text-xs font-bold text-white hover:bg-[#005237] disabled:cursor-not-allowed disabled:opacity-40"
+                        className="btn btn-ok flex-1"
                       >
-                        <CheckCircle2 className="h-4 w-4" />
                         Setujui Lunas
                       </button>
                       <button
@@ -280,9 +254,8 @@ export default function AdminVerifikasiPage() {
                           setRejectTarget(order);
                           setRejectReason("");
                         }}
-                        className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#ba1a1a] px-3.5 py-2.5 text-xs font-bold text-white hover:bg-[#93000a] disabled:opacity-40"
+                        className="btn btn-bad flex-1"
                       >
-                        <XCircle className="h-4 w-4" />
                         Tolak Bukti
                       </button>
                     </>
@@ -293,10 +266,9 @@ export default function AdminVerifikasiPage() {
                       href={buildAdminNotifyWaUrl(order, "lunas")}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#006947] px-3.5 py-2.5 text-xs font-bold text-white hover:bg-[#005237]"
+                      className="btn btn-ok btn-block"
                     >
-                      <MessageCircle className="h-4 w-4" />
-                      Kirim Info LUNAS ke WhatsApp Pelanggan
+                      Kirim Info Lunas via WhatsApp
                     </a>
                   )}
 
@@ -305,9 +277,8 @@ export default function AdminVerifikasiPage() {
                       href={buildAdminNotifyWaUrl(order, "ditolak", order.alasan_tolak)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#e8e4df] bg-[#faf9f6] px-3.5 py-2.5 text-xs font-bold text-[#1a1c1a] hover:bg-[#efeeeb]"
+                      className="btn btn-secondary btn-block"
                     >
-                      <MessageCircle className="h-4 w-4 text-[#ba1a1a]" />
                       Hubungi Pelanggan via WhatsApp
                     </a>
                   )}
@@ -318,47 +289,48 @@ export default function AdminVerifikasiPage() {
         </div>
       )}
 
-      {/* Reject Reason Modal */}
-      {rejectTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <form
-            onSubmit={handleRejectSubmit}
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
-          >
-            <h2 className="text-lg font-extrabold text-[#1a1c1a]">
-              Tolak Bukti Pembayaran ({rejectTarget.kode})
-            </h2>
-            <p className="mt-1 text-xs text-[#5a4138]">
-              Masukkan alasan penolakan yang jelas agar pelanggan dapat mengunggah ulang bukti yang
-              sesuai.
-            </p>
+      <Modal
+        open={Boolean(rejectTarget)}
+        onClose={() => setRejectTarget(null)}
+        title={`Tolak Bukti (${rejectTarget?.kode || ""})`}
+      >
+        <form onSubmit={handleRejectSubmit} className="space-y-4">
+          <p className="text-sm text-ink-soft">
+            Tuliskan alasan penolakan yang jelas agar pelanggan dapat mengunggah ulang bukti yang
+            sesuai.
+          </p>
+          <div>
+            <label htmlFor="alasan-tolak" className="label">
+              Alasan penolakan
+            </label>
             <textarea
+              id="alasan-tolak"
               required
               rows={3}
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="Contoh: Nominal transfer kurang dari tagihan / gambar buram tidak terbaca."
-              className="mt-3 w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] p-3 text-sm focus:border-[#a33900] focus:bg-white focus:outline-none"
+              placeholder="Contoh: Nominal transfer kurang dari tagihan atau gambar buram"
+              className="field"
             />
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setRejectTarget(null)}
-                className="rounded-xl border border-[#e8e4df] px-4 py-2 text-xs font-bold text-[#1a1c1a]"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                disabled={processingId === rejectTarget.id || !rejectReason.trim()}
-                className="rounded-xl bg-[#ba1a1a] px-4 py-2 text-xs font-bold text-white hover:bg-[#93000a] disabled:opacity-50"
-              >
-                Konfirmasi Tolak
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          </div>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setRejectTarget(null)}
+              className="btn btn-secondary"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={!rejectTarget || processingId === rejectTarget.id || !rejectReason.trim()}
+              className="btn btn-bad"
+            >
+              Tolak Bukti Pembayaran
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

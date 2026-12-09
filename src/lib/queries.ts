@@ -153,10 +153,29 @@ export async function hydrateOrders(
     .in("pesanan_id", ids)
     .order("id", { ascending: true });
 
+  const rawDetails = (details ?? []) as OrderDetailRow[];
+  const missingMenuIds = Array.from(
+    new Set(rawDetails.filter((d) => !d.nama_menu).map((d) => Number(d.menu_id)))
+  );
+  const fallbackMenuNameMap = new Map<number, string>();
+  if (missingMenuIds.length > 0) {
+    const { data: fallbackMenus } = await supabase
+      .from("menu")
+      .select("id, nama")
+      .in("id", missingMenuIds);
+    for (const m of fallbackMenus ?? []) {
+      fallbackMenuNameMap.set(Number(m.id), String(m.nama));
+    }
+  }
+
   const detailMap = new Map<number, OrderDetailRow[]>();
-  for (const d of (details ?? []) as OrderDetailRow[]) {
+  for (const d of rawDetails) {
+    const normalized: OrderDetailRow = {
+      ...d,
+      nama_menu: d.nama_menu || fallbackMenuNameMap.get(Number(d.menu_id)) || `Menu #${d.menu_id}`,
+    };
     const list = detailMap.get(Number(d.pesanan_id)) ?? [];
-    list.push(d);
+    list.push(normalized);
     detailMap.set(Number(d.pesanan_id), list);
   }
 

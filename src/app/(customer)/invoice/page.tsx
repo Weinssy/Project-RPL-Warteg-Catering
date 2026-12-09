@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { AlertCircle, ArrowLeft, Loader2, Printer } from "lucide-react";
+import { Loading, Notice } from "@/components/ui/Notice";
 import { WARTEG_CONFIG } from "@/lib/config";
 import {
   formatDateTimeWib,
@@ -46,27 +46,20 @@ function InvoiceContent() {
 
   if (loading) {
     return (
-      <div className="mx-auto flex max-w-2xl items-center justify-center gap-2 px-4 py-20 text-sm text-[#68544b]">
-        <Loader2 className="h-5 w-5 animate-spin text-[#9e3700]" />
-        <span>Memuat lembar invoice...</span>
+      <div className="wrap py-10">
+        <Loading>Memuat lembar invoice...</Loading>
       </div>
     );
   }
 
   if (errorMsg || !order) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <div className="rounded-2xl border border-[#fecaca] bg-white p-8">
-          <AlertCircle className="mx-auto h-10 w-10 text-[#ba1a1a]" />
-          <h1 className="mt-3 text-xl font-extrabold text-[#231815]">Invoice Tidak Tersedia</h1>
-          <p className="mt-2 text-sm text-[#68544b]">{errorMsg}</p>
-          <Link
-            href="/cek-status"
-            className="mt-6 inline-flex rounded-xl bg-[#9e3700] px-5 py-2.5 text-sm font-bold text-white"
-          >
-            Kembali ke Cek Status
-          </Link>
-        </div>
+      <div className="wrap max-w-xl py-10 space-y-4">
+        <h1 className="h-page text-ink">Invoice Tidak Tersedia</h1>
+        <Notice tone="bad">{errorMsg || "Data invoice tidak ditemukan."}</Notice>
+        <Link href="/cek-status" className="btn btn-primary w-full sm:w-auto">
+          Kembali ke Cek Status
+        </Link>
       </div>
     );
   }
@@ -74,135 +67,116 @@ function InvoiceContent() {
   const paid = isPaidStatus(order.status_bayar);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
-      <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-3">
+    <div className="wrap max-w-3xl py-6 sm:py-8">
+      <div className="no-print mb-5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
         <Link
           href={`/pembayaran?kode=${encodeURIComponent(order.kode)}&t=${encodeURIComponent(token)}`}
-          className="inline-flex items-center gap-1.5 text-sm font-bold text-[#9e3700] hover:underline"
+          className="link inline-flex min-h-11 items-center text-sm"
         >
-          <ArrowLeft className="h-4 w-4" />
-          Kembali ke Detail Pembayaran
+          Kembali ke detail pembayaran
         </Link>
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#231815] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#3a2a25]"
+          className="btn btn-ink w-full sm:w-auto"
         >
-          <Printer className="h-4 w-4" />
-          Cetak / Simpan PDF
+          Cetak atau Simpan PDF
         </button>
       </div>
 
-      <div className="print-sheet rounded-2xl border border-[#eadfd3] bg-white p-6 shadow-sm sm:p-10">
-        {/* Header */}
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#231815] pb-6">
+      {/* Lembar invoice bergaya nota: daftar baris bertitik, bebas tabel agar tidak meluber di 360px */}
+      <article className="print-sheet card p-5 sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-ink pb-5">
           <div>
-            <h1 className="text-2xl font-extrabold text-[#231815]">{WARTEG_CONFIG.NAMA_WARTEG}</h1>
-            <p className="mt-1 text-xs text-[#68544b]">{WARTEG_CONFIG.ALAMAT}</p>
-            <p className="text-xs text-[#68544b]">WhatsApp: {WARTEG_CONFIG.TELEPON_DISPLAY}</p>
+            <h1 className="h-page text-ink">{WARTEG_CONFIG.NAMA_WARTEG}</h1>
+            <p className="mt-1 text-sm text-ink-soft">{WARTEG_CONFIG.ALAMAT}</p>
+            <p className="text-sm text-ink-soft">WhatsApp: {WARTEG_CONFIG.TELEPON_DISPLAY}</p>
           </div>
-          <div className="text-left sm:text-right">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#68544b]">
-              Invoice Pesanan Katering
-            </span>
-            <p className="mt-1 font-mono text-xl font-extrabold text-[#9e3700]">{order.kode}</p>
-            <span
-              className={`mt-2 inline-block rounded-lg border-2 px-3 py-1 text-xs font-extrabold uppercase tracking-wider ${
-                paid
-                  ? "border-[#1b6e44] text-[#1b6e44]"
-                  : "border-[#92400e] text-[#92400e]"
-              }`}
-            >
+          <div className="sm:text-right">
+            <p className="text-xs font-bold text-ink-soft">Invoice Pesanan Katering</p>
+            <p className="mt-0.5 text-xl font-extrabold text-ink">{order.kode}</p>
+            <span className={`badge mt-1.5 ${paid ? "badge-ok" : "badge-warn"}`}>
               {getPaymentStatusMeta(order.status_bayar).label}
             </span>
           </div>
         </div>
 
-        {/* Info Grid */}
-        <div className="mt-6 grid gap-4 text-sm sm:grid-cols-2">
+        <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
           <div>
-            <p className="text-xs font-bold uppercase text-[#68544b]">Pemesan</p>
-            <p className="mt-1 font-bold text-[#231815]">{order.nama_pelanggan}</p>
-            <p className="text-xs text-[#68544b]">WA: {order.no_wa}</p>
+            <dt className="text-xs font-bold text-ink-soft">Pemesan</dt>
+            <dd className="mt-0.5 font-bold text-ink">{order.nama_pelanggan}</dd>
+            <dd className="text-ink-soft">WhatsApp: {order.no_wa}</dd>
           </div>
           <div className="sm:text-right">
-            <p className="text-xs font-bold uppercase text-[#68544b]">Jadwal Ambil Mandiri</p>
-            <p className="mt-1 font-bold text-[#231815]">{formatTanggalIndo(order.tanggal_ambil)}</p>
-            <p className="text-xs text-[#68544b]">
-              Pukul {formatJamWib(order.jam_ambil)} • Status Dapur: {order.status}
-            </p>
+            <dt className="text-xs font-bold text-ink-soft">Jadwal Ambil Mandiri</dt>
+            <dd className="mt-0.5 font-bold text-ink">{formatTanggalIndo(order.tanggal_ambil)}</dd>
+            <dd className="text-ink-soft">
+              Pukul {formatJamWib(order.jam_ambil)} (Status dapur: {order.status})
+            </dd>
+          </div>
+        </dl>
+
+        <hr className="nota-rule my-5" />
+
+        <h2 className="text-sm font-extrabold text-ink">Rincian Item</h2>
+        <ul className="mt-3 space-y-3 text-sm">
+          {order.items.map((item) => (
+            <li key={item.id}>
+              <div className="leader">
+                <span className="font-bold text-ink">
+                  {item.nama_menu || `Menu #${item.menu_id}`}
+                </span>
+                <span className="leader-dots" aria-hidden="true" />
+                <span className="num shrink-0 font-extrabold text-ink">
+                  {formatRupiah(item.subtotal)}
+                </span>
+              </div>
+              <p className="text-xs text-ink-soft">
+                {item.jumlah} {item.unit} x {formatRupiah(item.harga_satuan)}
+              </p>
+            </li>
+          ))}
+        </ul>
+
+        <hr className="nota-rule my-5" />
+
+        <div className="ml-auto max-w-sm space-y-2 text-sm">
+          <div className="flex justify-between text-ink-soft">
+            <span>Total jumlah</span>
+            <strong className="num text-ink">{order.total_box} box</strong>
+          </div>
+          <div className="flex justify-between text-ink-soft">
+            <span>Subtotal</span>
+            <strong className="num text-ink">{formatRupiah(order.total_harga)}</strong>
+          </div>
+          <div className="flex justify-between text-ok">
+            <span>Diskon 5% (mulai 80 box)</span>
+            <strong className="num">
+              {order.diskon > 0 ? `-${formatRupiah(order.diskon)}` : "Rp 0"}
+            </strong>
+          </div>
+          <div className="flex justify-between border-t-2 border-ink pt-2.5 text-base font-extrabold text-ink">
+            <span>Total Bayar</span>
+            <span className="num">{formatRupiah(order.nominal_bayar)}</span>
           </div>
         </div>
 
-        {/* Table */}
-        <div className="mt-6 overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="border-y border-[#231815] text-left text-xs uppercase text-[#68544b]">
-                <th className="py-2.5 pr-4">Menu</th>
-                <th className="px-2 py-2.5 text-center">Jumlah</th>
-                <th className="px-2 py-2.5 text-right">Harga Satuan</th>
-                <th className="py-2.5 pl-4 text-right">Subtotal</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#eadfd3]">
-              {order.items.map((item) => (
-                <tr key={item.id}>
-                  <td className="py-3 pr-4 font-semibold text-[#231815]">
-                    {item.nama_menu || `Menu #${item.menu_id}`}
-                  </td>
-                  <td className="px-2 py-3 text-center tabular-nums">
-                    {item.jumlah} {item.unit}
-                  </td>
-                  <td className="px-2 py-3 text-right tabular-nums">
-                    {formatRupiah(item.harga_satuan)}
-                  </td>
-                  <td className="py-3 pl-4 text-right font-bold tabular-nums">
-                    {formatRupiah(item.subtotal)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Totals */}
-        <div className="mt-6 flex justify-end">
-          <div className="w-full max-w-xs space-y-2 text-sm">
-            <div className="flex justify-between text-[#68544b]">
-              <span>Total Jumlah</span>
-              <strong className="text-[#231815]">{order.total_box} box</strong>
-            </div>
-            <div className="flex justify-between text-[#68544b]">
-              <span>Subtotal</span>
-              <strong className="text-[#231815]">{formatRupiah(order.total_harga)}</strong>
-            </div>
-            <div className="flex justify-between text-[#1b6e44]">
-              <span>Voucher Diskon 5% (≥ 80 box)</span>
-              <strong>{order.diskon > 0 ? `-${formatRupiah(order.diskon)}` : "Rp 0"}</strong>
-            </div>
-            <div className="flex justify-between border-t-2 border-[#231815] pt-2.5 text-base font-extrabold text-[#231815]">
-              <span>Total Bayar</span>
-              <span>{formatRupiah(order.nominal_bayar)}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Footer Notes */}
-        <div className="mt-8 rounded-xl border border-[#eadfd3] bg-[#faf7f2] p-4 text-xs leading-relaxed text-[#68544b]">
-          <p className="font-bold text-[#231815]">Keterangan Pengambilan & Nota Fisik:</p>
+        <div className="mt-6 rounded-ctl border border-rule bg-cream p-4 text-sm text-ink-soft">
+          <p className="font-bold text-ink">Keterangan Pengambilan dan Nota Fisik</p>
           <p className="mt-1">
-            Invoice digital ini merupakan bukti pemesanan opsional. Pesanan diambil langsung di{" "}
-            <strong>{WARTEG_CONFIG.LOKASI_AMBIL}</strong> dengan menunjukkan kode{" "}
-            <strong>{order.kode}</strong>. <strong>Nota fisik asli</strong> akan diserahkan pada
-            saat pengambilan pesanan.
+            Invoice digital ini bersifat opsional. Pesanan diambil langsung di{" "}
+            <strong className="text-ink">{WARTEG_CONFIG.LOKASI_AMBIL}</strong> dengan menunjukkan
+            kode <strong className="text-ink">{order.kode}</strong>. Nota fisik asli diserahkan
+            langsung saat pengambilan pesanan.
           </p>
-          <p className="mt-2 text-[11px]">
-            Dibuat pada: {formatDateTimeWib(order.dibuat_pada)}
-            {order.dibayar_pada ? ` • Diverifikasi lunas: ${formatDateTimeWib(order.dibayar_pada)}` : ""}
+          <p className="mt-2 text-xs">
+            Dibuat: {formatDateTimeWib(order.dibuat_pada)}
+            {order.dibayar_pada
+              ? ` | Diverifikasi lunas: ${formatDateTimeWib(order.dibayar_pada)}`
+              : ""}
           </p>
         </div>
-      </div>
+      </article>
     </div>
   );
 }
@@ -211,8 +185,8 @@ export default function InvoicePage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-2xl px-4 py-16 text-center text-sm text-[#68544b]">
-          Memuat invoice...
+        <div className="wrap py-10">
+          <Loading>Memuat invoice...</Loading>
         </div>
       }
     >

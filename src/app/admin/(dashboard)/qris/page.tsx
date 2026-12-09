@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, CheckCircle2, Loader2, Save, Upload } from "lucide-react";
+import { Loading, Notice } from "@/components/ui/Notice";
 import type { StoreConfig } from "@/lib/supabase/types";
 
 export default function AdminQrisPage() {
@@ -85,127 +85,123 @@ export default function AdminQrisPage() {
       }
       setConfig(json.config);
       setPreviewUrl(json.config.qris_gambar_url);
-      setSuccessMsg("Pengaturan QRIS toko berhasil diperbarui dan langsung aktif di halaman pelanggan.");
+      setSuccessMsg("Pengaturan QRIS berhasil diperbarui dan aktif di halaman pelanggan.");
     } finally {
       setSaving(false);
     }
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center gap-2 py-12 text-sm text-[#5a4138]">
-        <Loader2 className="h-5 w-5 animate-spin text-[#a33900]" />
-        <span>Memuat pengaturan QRIS...</span>
-      </div>
-    );
+    return <Loading>Memuat pengaturan QRIS...</Loading>;
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="max-w-4xl space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-[#1a1c1a]">
-          Pengaturan QRIS Statis & Merchant
-        </h1>
-        <p className="mt-0.5 text-sm text-[#5a4138]">
-          Khusus Owner. Gambar QRIS disimpan di Supabase Storage agar selalu tampil konsisten di
-          halaman pembayaran pelanggan.
+        <h1 className="h-page text-ink">Pengaturan QRIS Statis dan Merchant</h1>
+        <p className="mt-0.5 text-sm text-ink-soft">
+          Khusus Owner. Gambar QRIS disimpan di penyimpanan cloud agar selalu sama di semua
+          perangkat pelanggan.
         </p>
       </div>
 
-      {errorMsg && (
-        <div className="flex items-center gap-2 rounded-2xl bg-[#ffdad6] p-4 text-sm font-semibold text-[#ba1a1a]">
-          <AlertCircle className="h-5 w-5 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-      {successMsg && (
-        <div className="flex items-center gap-2 rounded-2xl bg-[#e8f5e9] p-4 text-sm font-semibold text-[#006947]">
-          <CheckCircle2 className="h-5 w-5 shrink-0" />
-          <span>{successMsg}</span>
-        </div>
-      )}
+      {errorMsg && <Notice tone="bad">{errorMsg}</Notice>}
+      {successMsg && <Notice tone="ok">{successMsg}</Notice>}
 
       {config && (
-        <form
-          onSubmit={handleSave}
-          className="grid gap-6 rounded-2xl border border-[#e8e4df] bg-white p-6 shadow-xs md:grid-cols-12"
-        >
-          <div className="space-y-3 md:col-span-5">
-            <p className="text-xs font-bold uppercase text-[#5a4138]">Pratinjau QRIS Aktif</p>
-            <div className="overflow-hidden rounded-2xl border border-[#e8e4df] bg-[#faf9f6] p-3">
+        <form onSubmit={handleSave} className="card card-pad grid gap-6 lg:grid-cols-12">
+          <div className="space-y-3 lg:col-span-5">
+            <h2 className="h-sec text-ink">Pratinjau QRIS Aktif</h2>
+            <div className="mx-auto max-w-72 rounded-card border border-rule bg-cream p-3 lg:mx-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={previewUrl || config.qris_gambar_url}
-                alt="QRIS Merchant"
-                className="mx-auto max-h-64 rounded-lg object-contain"
+                alt="Gambar QRIS merchant aktif"
+                width={320}
+                height={320}
+                className="mx-auto h-auto max-h-64 w-full object-contain"
               />
             </div>
-            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3 py-2.5 text-xs font-bold hover:bg-[#efeeeb]">
-              <Upload className="h-4 w-4 text-[#a33900]" />
-              <span>{uploading ? "Mengunggah..." : "Unggah Gambar QRIS Baru"}</span>
+            <div>
+              <label htmlFor="qris-file" className="label">
+                Unggah gambar QRIS baru
+              </label>
               <input
+                id="qris-file"
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/svg+xml"
                 onChange={handleUploadQris}
-                className="hidden"
+                className="field"
               />
-            </label>
+              {uploading && <p className="hint">Mengunggah gambar QRIS...</p>}
+            </div>
           </div>
 
-          <div className="space-y-4 md:col-span-7">
+          <div className="space-y-4 lg:col-span-7">
             <div>
-              <label className="mb-1 block text-xs font-bold">Nama Merchant</label>
+              <label htmlFor="qris-merchant" className="label">
+                Nama Merchant
+              </label>
               <input
+                id="qris-merchant"
                 type="text"
                 required
                 value={namaMerchant}
                 onChange={(e) => setNamaMerchant(e.target.value)}
-                className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3.5 py-2.5 text-sm focus:border-[#a33900] focus:bg-white focus:outline-none"
+                className="field"
               />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-bold">NMID</label>
+                <label htmlFor="qris-nmid" className="label">
+                  NMID
+                </label>
                 <input
+                  id="qris-nmid"
                   type="text"
                   required
                   value={nmid}
                   onChange={(e) => setNmid(e.target.value)}
-                  className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3.5 py-2.5 text-sm focus:border-[#a33900] focus:bg-white focus:outline-none"
+                  className="field"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold">Batas Waktu Bayar (Jam)</label>
+                <label htmlFor="qris-batas" className="label">
+                  Batas Waktu Bayar (Jam)
+                </label>
                 <input
+                  id="qris-batas"
                   type="number"
                   required
                   min={1}
                   max={72}
                   value={batasJam}
                   onChange={(e) => setBatasJam(e.target.value)}
-                  className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3.5 py-2.5 text-sm focus:border-[#a33900] focus:bg-white focus:outline-none"
+                  className="field"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold">Instruksi Pembayaran</label>
+              <label htmlFor="qris-instruksi" className="label">
+                Instruksi Pembayaran
+              </label>
               <textarea
+                id="qris-instruksi"
                 rows={4}
                 required
                 value={instruksi}
                 onChange={(e) => setInstruksi(e.target.value)}
-                className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3.5 py-2.5 text-sm focus:border-[#a33900] focus:bg-white focus:outline-none"
+                className="field"
               />
             </div>
 
             <button
               type="submit"
               disabled={saving || uploading}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#a33900] px-5 py-3 text-sm font-bold text-white hover:bg-[#7f2b00] disabled:opacity-50"
+              className="btn btn-primary w-full sm:w-auto"
             >
-              <Save className="h-4 w-4" />
               {saving ? "Menyimpan..." : "Simpan Pengaturan QRIS"}
             </button>
           </div>

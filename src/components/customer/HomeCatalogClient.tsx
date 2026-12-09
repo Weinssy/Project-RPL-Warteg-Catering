@@ -2,23 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import {
-  AlertCircle,
-  ArrowRight,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  MapPin,
-  Minus,
-  Plus,
-  ShoppingBag,
-  Sparkles,
-  Tag,
-} from "lucide-react";
+import { Empty, Loading, Notice } from "@/components/ui/Notice";
 import { useCart } from "@/context/CartContext";
 import { getMaxPickupDateISO, getMinPickupDateISO } from "@/lib/business-rules";
 import { WARTEG_CONFIG } from "@/lib/config";
-import { formatRupiah, formatTanggalIndo } from "@/lib/format";
+import { formatRupiah, formatTanggalIndo, formatTanggalSingkat } from "@/lib/format";
 import type { CatalogMenuItem, DailyQuotaInfo } from "@/lib/supabase/types";
 
 interface HomeCatalogClientProps {
@@ -53,7 +41,6 @@ export function HomeCatalogClient({
   const minDate = useMemo(() => getMinPickupDateISO(), []);
   const maxDate = useMemo(() => getMaxPickupDateISO(), []);
 
-  // Sinkronkan katalog ketika tanggal di CartContext berubah
   useEffect(() => {
     if (!hydrated) return;
     if (tanggalAmbil === initialTanggal && menus.length > 0 && quota.tanggal === tanggalAmbil) {
@@ -69,7 +56,7 @@ export function HomeCatalogClient({
       .then((json) => {
         if (cancelled) return;
         if (!json.ok) {
-          setFetchError(json.pesan || "Gagal memuat kuota & katalog untuk tanggal ini.");
+          setFetchError(json.pesan || "Gagal memuat kuota dan katalog untuk tanggal ini.");
           return;
         }
         setQuota(json.quota);
@@ -98,7 +85,6 @@ export function HomeCatalogClient({
     return map;
   }, [items]);
 
-  // Menu aktif & tersedia pada tanggal terpilih
   const visibleMenus = useMemo(() => {
     return menus.filter((m) => {
       if (!m.aktif || !m.tersedia_hari_ini) return false;
@@ -131,92 +117,75 @@ export function HomeCatalogClient({
   };
 
   return (
-    <div className="pb-28">
-      {/* HERO SECTION */}
-      <section className="border-b border-[#eadfd3] bg-gradient-to-b from-[#fff8f5] to-[#faf7f2]">
-        <div className="mx-auto grid max-w-[1180px] items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:py-14">
-          <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#f5d0bf] bg-white px-3.5 py-1.5 text-xs font-bold text-[#9e3700] shadow-xs">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Voucher Diskon 5% Otomatis untuk Pesanan ≥ {WARTEG_CONFIG.MIN_BOX_DISKON} Box</span>
-            </div>
+    <div>
+      {/* Bagian pembuka: 1 kolom ringkas di HP, 2 kolom asimetris di desktop */}
+      <section className="border-b border-rule bg-cream">
+        <div className="wrap py-6 sm:py-9 lg:py-12">
+          <div className="grid gap-6 lg:grid-cols-12 lg:items-start lg:gap-10">
+            <div className="lg:col-span-7">
+              <h1 className="h-display text-ink">
+                Katering Nasi Box Khas Warteg, Siap Diambil Tepat Waktu.
+              </h1>
+              <p className="mt-3 max-w-xl text-base text-ink-soft">
+                Masakan rumahan {WARTEG_CONFIG.NAMA_WARTEG} untuk rapat, syukuran, dan makan siang
+                kantor. Minimal {WARTEG_CONFIG.MINIMAL_BOX} box, pesan paling lambat H-1 tanpa bikin
+                akun, dan diskon {WARTEG_CONFIG.PERSEN_DISKON}% otomatis mulai{" "}
+                {WARTEG_CONFIG.MIN_BOX_DISKON} box.
+              </p>
 
-            <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#231815] sm:text-4xl lg:text-[44px] lg:leading-[1.15]">
-              Katering Nasi Box Rumahan,{" "}
-              <span className="text-[#9e3700]">Siap Ambil Tepat Waktu.</span>
-            </h1>
-
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#68544b]">
-              Pre-order katering harian langsung dari dapur{" "}
-              <strong className="text-[#231815]">{WARTEG_CONFIG.NAMA_WARTEG}</strong> tanpa perlu
-              bikin akun. Kapasitas dapur transparan{" "}
-              <strong className="text-[#231815]">{WARTEG_CONFIG.KAPASITAS_HARIAN} box/hari</strong>,
-              minimal {WARTEG_CONFIG.MINIMAL_BOX} box, pesan minimal H-1, dan ambil mandiri di
-              lokasi warteg.
-            </p>
-
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <a
-                href="#katalog"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#9e3700] px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#832600]"
-              >
-                <span>Pilih Menu & Cek Kuota</span>
-                <ArrowRight className="h-4 w-4" />
-              </a>
-              <Link
-                href="/cek-status"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#eadfd3] bg-white px-5 py-3 text-sm font-bold text-[#231815] transition-colors hover:bg-[#f4f3f1]"
-              >
-                Cek Status Pesanan
-              </Link>
-            </div>
-
-            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-[#68544b]">
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin className="h-4 w-4 text-[#9e3700]" />
-                Self-Pickup: Cilandak Barat, Jaksel
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Clock className="h-4 w-4 text-[#9e3700]" />
-                Jam Ambil {WARTEG_CONFIG.JAM_BUKA} – {WARTEG_CONFIG.JAM_TUTUP} WIB
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Tag className="h-4 w-4 text-[#9e3700]" />
-                Minimal {WARTEG_CONFIG.MINIMAL_BOX} Box • Tanpa Login
-              </span>
-            </div>
-          </div>
-
-          {/* LIVE QUOTA WIDGET CARD */}
-          <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-[#eadfd3] bg-white p-5 shadow-[0_12px_36px_rgba(158,55,0,0.08)] sm:p-6">
-              <div className="flex items-center justify-between gap-2">
+              {/* Ringkasan ketentuan nyata (tanpa ikon dekoratif atau klaim fiktif) */}
+              <dl className="mt-5 grid grid-cols-2 gap-3 border-y border-rule py-3.5 text-sm sm:grid-cols-3">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#9e3700]">
-                    Cek Kuota Dapur Real-Time
+                  <dt className="text-xs font-semibold text-ink-soft">Batas pesanan</dt>
+                  <dd className="mt-0.5 font-extrabold text-ink">
+                    {WARTEG_CONFIG.MINIMAL_BOX} s.d. {WARTEG_CONFIG.KAPASITAS_HARIAN} box/hari
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-semibold text-ink-soft">Pengambilan</dt>
+                  <dd className="mt-0.5 font-extrabold text-ink">
+                    Ambil mandiri ({WARTEG_CONFIG.JAM_BUKA} s.d. {WARTEG_CONFIG.JAM_TUTUP})
+                  </dd>
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <dt className="text-xs font-semibold text-ink-soft">Potongan rombongan</dt>
+                  <dd className="mt-0.5 font-extrabold text-ok">
+                    Diskon {WARTEG_CONFIG.PERSEN_DISKON}% mulai {WARTEG_CONFIG.MIN_BOX_DISKON} box
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-5 flex flex-wrap gap-2.5">
+                <a href="#katalog" className="btn btn-primary w-full sm:w-auto">
+                  Pilih Menu Katering
+                </a>
+                <Link href="/cek-status" className="btn btn-secondary w-full sm:w-auto">
+                  Cek Status Pesanan
+                </Link>
+              </div>
+            </div>
+
+            {/* Fokus utama kanan/bawah: Cek kuota harian & pilih tanggal pengambilan */}
+            <div className="card card-pad lg:col-span-5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="h-sec text-ink">Cek Kuota Dapur Harian</h2>
+                  <p className="mt-0.5 text-sm text-ink-soft">
+                    Tanggal terpilih terbawa otomatis ke checkout.
                   </p>
-                  <h2 className="mt-0.5 text-lg font-extrabold text-[#231815]">
-                    Kapasitas {WARTEG_CONFIG.KAPASITAS_HARIAN} Box / Hari
-                  </h2>
                 </div>
                 <span
-                  className={`rounded-full px-3 py-1 text-xs font-extrabold ${
-                    quota.sisa >= WARTEG_CONFIG.MINIMAL_BOX
-                      ? "bg-[#e8f5e9] text-[#1b6e44]"
-                      : "bg-[#ffdad6] text-[#ba1a1a]"
+                  className={`badge ${
+                    quota.sisa >= WARTEG_CONFIG.MINIMAL_BOX ? "badge-ok" : "badge-bad"
                   }`}
                 >
-                  {quota.sisa >= WARTEG_CONFIG.MINIMAL_BOX ? "Tersedia" : "Hampir Penuh / Penuh"}
+                  {quota.sisa >= WARTEG_CONFIG.MINIMAL_BOX ? "Tersedia" : "Hampir penuh"}
                 </span>
               </div>
 
               <div className="mt-4">
-                <label
-                  htmlFor="pickup-date-home"
-                  className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[#68544b]"
-                >
-                  <Calendar className="h-3.5 w-3.5 text-[#9e3700]" />
-                  Pilih Tanggal Pengambilan (H+1 s/d H+30)
+                <label htmlFor="pickup-date-home" className="label">
+                  Tanggal Pengambilan (H+1 s.d. H+{WARTEG_CONFIG.MAKS_HARI_KE})
                 </label>
                 <input
                   id="pickup-date-home"
@@ -225,214 +194,221 @@ export function HomeCatalogClient({
                   max={maxDate}
                   value={tanggalAmbil}
                   onChange={(e) => setTanggalAmbil(e.target.value)}
-                  className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf7f2] px-3.5 py-2.5 text-sm font-bold text-[#231815] focus:border-[#9e3700] focus:bg-white focus:outline-none"
+                  className="field font-bold"
                 />
-                <p className="mt-1 text-xs text-[#68544b]">{formatTanggalIndo(tanggalAmbil)}</p>
+                <p className="hint">{formatTanggalIndo(tanggalAmbil)}</p>
               </div>
 
-              <div className="mt-4 rounded-xl bg-[#faf7f2] p-4">
-                <div className="flex items-end justify-between">
-                  <div>
-                    <span className="text-xs font-semibold text-[#68544b]">Sisa Kuota Tersedia</span>
-                    <div className="text-3xl font-extrabold tabular-nums text-[#231815]">
-                      {loadingDate ? "..." : quota.sisa}{" "}
-                      <span className="text-sm font-bold text-[#68544b]">
-                        / {quota.kapasitas} box
-                      </span>
-                    </div>
-                  </div>
-                  <div className="text-right text-xs font-semibold text-[#68544b]">
-                    Terpesan: <strong className="text-[#231815]">{quota.terpakai} box</strong>
-                  </div>
-                </div>
+              <hr className="nota-rule" />
 
-                <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-[#eadfd3]">
-                  <div
-                    className={`h-full rounded-full transition-all duration-300 ${
-                      quota.persen >= 90 ? "bg-[#ba1a1a]" : "bg-[#9e3700]"
-                    }`}
-                    style={{ width: `${Math.min(100, quota.persen)}%` }}
-                  />
+              <div className="flex items-baseline justify-between gap-3">
+                <div>
+                  <span className="block text-xs font-semibold text-ink-soft">Sisa kuota</span>
+                  <p className="num text-2xl font-extrabold text-ink sm:text-3xl">
+                    {loadingDate ? "..." : quota.sisa}{" "}
+                    <span className="text-sm font-semibold text-ink-soft">
+                      dari {quota.kapasitas} box
+                    </span>
+                  </p>
                 </div>
+                <p className="num text-right text-sm font-semibold text-ink-soft">
+                  Terpesan <strong className="text-ink">{quota.terpakai} box</strong>
+                </p>
+              </div>
+
+              <div
+                className="mt-2.5 h-2 w-full overflow-hidden rounded-ctl bg-sand"
+                role="progressbar"
+                aria-label="Persentase kuota terpakai"
+                aria-valuenow={quota.terpakai}
+                aria-valuemin={0}
+                aria-valuemax={quota.kapasitas}
+              >
+                <div
+                  className={`h-full transition-all duration-300 ${
+                    quota.persen >= 90 ? "bg-bad" : "bg-ok"
+                  }`}
+                  style={{ width: `${Math.min(100, quota.persen)}%` }}
+                />
               </div>
 
               {fetchError && (
-                <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#ffdad6] px-3 py-2 text-xs font-semibold text-[#ba1a1a]">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>{fetchError}</span>
+                <div className="mt-3">
+                  <Notice tone="bad">{fetchError}</Notice>
                 </div>
               )}
-
-              <p className="mt-3 text-xs leading-relaxed text-[#68544b]">
-                Tanggal yang Anda pilih di sini otomatis tersimpan saat menuju halaman{" "}
-                <strong className="text-[#231815]">Checkout</strong>.
-              </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* CATALOG / MEAL BUILDER SECTION */}
-      <section id="katalog" className="mx-auto max-w-[1180px] px-4 pt-10 sm:px-6">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      {/* Katalog menu & panel keranjang samping di desktop */}
+      <section id="katalog" className="wrap py-7 sm:py-10">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-2xl font-extrabold tracking-tight text-[#231815]">
-              Katalog Menu Katering
-            </h2>
-            <p className="mt-1 text-sm text-[#68544b]">
-              Menampilkan menu tersedia untuk{" "}
-              <strong className="text-[#231815]">{formatTanggalIndo(tanggalAmbil)}</strong>. Pilih
-              kombinasi menu minimal {WARTEG_CONFIG.MINIMAL_BOX} box.
+            <h2 className="h-page text-ink">Katalog Menu</h2>
+            <p className="mt-1 text-sm text-ink-soft">
+              Jadwal{" "}
+              <strong className="text-ink">{formatTanggalSingkat(tanggalAmbil)}</strong>. Pilih
+              menu minimal {WARTEG_CONFIG.MINIMAL_BOX} box.
             </p>
-          </div>
-
-          {/* Category Tabs */}
-          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter kategori menu">
-            {WARTEG_CONFIG.KATEGORI_LIST.map((cat) => {
-              const active = activeCategory === cat.key;
-              return (
-                <button
-                  key={cat.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setActiveCategory(cat.key)}
-                  className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
-                    active
-                      ? "bg-[#9e3700] text-white shadow-xs"
-                      : "border border-[#eadfd3] bg-white text-[#68544b] hover:bg-[#f4f3f1] hover:text-[#231815]"
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              );
-            })}
           </div>
         </div>
 
-        {/* Discount progress banner */}
-        <div className="mt-5 rounded-2xl border border-[#f5d0bf] bg-[#fff8f5] px-4 py-3 text-sm">
-          {pricing.isDiscountEligible ? (
-            <div className="flex items-center gap-2 font-bold text-[#1b6e44]">
-              <CheckCircle2 className="h-5 w-5 shrink-0" />
-              <span>
-                Selamat! Pesanan Anda ({pricing.totalBox} box) mendapatkan Voucher Diskon 5% sebesar{" "}
-                <strong>{formatRupiah(pricing.diskon)}</strong>.
-              </span>
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[#7f2b00]">
-              <span className="font-semibold">
-                Pesan minimal <strong>{WARTEG_CONFIG.MIN_BOX_DISKON} box</strong> dalam 1 transaksi
-                untuk potongan otomatis <strong>5%</strong>!
-              </span>
-              <span className="rounded-lg bg-white px-2.5 py-1 text-xs font-extrabold text-[#9e3700]">
-                Kurang {pricing.boxNeededForDiscount} box lagi
-              </span>
-            </div>
-          )}
+        {/* Tab kategori: gulir horizontal mulus di HP, tidak membungkus berantakan */}
+        <div
+          className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+          role="tablist"
+          aria-label="Filter kategori menu"
+        >
+          {WARTEG_CONFIG.KATEGORI_LIST.map((cat) => {
+            const active = activeCategory === cat.key;
+            return (
+              <button
+                key={cat.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveCategory(cat.key)}
+                className={`btn shrink-0 ${active ? "btn-ink" : "btn-secondary"}`}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Menu Grid */}
-        {visibleMenus.length === 0 ? (
-          <div className="mt-8 rounded-2xl border border-[#eadfd3] bg-white p-10 text-center">
-            <p className="text-base font-bold text-[#231815]">
-              Tidak ada menu tersedia pada kategori atau tanggal ini.
-            </p>
-            <p className="mt-1 text-sm text-[#68544b]">
-              Silakan pilih kategori lain atau ubah tanggal pengambilan.
-            </p>
+        {/* Ringkasan keranjang cepat di HP saat sudah ada pesanan (tidak menumpuk dengan bar bawah) */}
+        {pricing.totalBox > 0 && (
+          <div className="mt-4 rounded-card border border-rule bg-sand p-3.5 lg:hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="num text-sm font-extrabold text-ink">
+                  {pricing.totalBox} box dipilih, total {formatRupiah(pricing.nominalBayar)}
+                </p>
+                <p className="text-xs text-ink-soft">
+                  {isOverQuota
+                    ? `Melebihi sisa kuota (${quota.sisa} box). Kurangi jumlah pesanan.`
+                    : isBelowMin
+                    ? `Tambah ${WARTEG_CONFIG.MINIMAL_BOX - pricing.totalBox} box lagi untuk minimal 10 box.`
+                    : pricing.diskon > 0
+                    ? `Hemat ${formatRupiah(pricing.diskon)} (diskon 5%).`
+                    : `Tambah ${pricing.boxNeededForDiscount} box lagi untuk diskon 5%.`}
+                </p>
+              </div>
+              <Link href="/checkout" className="btn btn-primary w-full sm:w-auto">
+                Lanjut Checkout
+              </Link>
+            </div>
           </div>
-        ) : (
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {visibleMenus.map((menu) => {
-              const qty = cartQtyMap.get(menu.id) ?? 0;
-              const soldOut = menu.sisa_stok_hari_ini <= 0 || quota.sisa <= 0;
-              const maxAllowed = Math.min(
-                menu.sisa_stok_hari_ini,
-                quota.sisa - (pricing.totalBox - qty)
-              );
+        )}
 
-              return (
-                <article
-                  key={menu.id}
-                  className={`flex flex-col overflow-hidden rounded-2xl border bg-white transition-shadow ${
-                    qty > 0
-                      ? "border-[#9e3700] shadow-[0_8px_24px_rgba(158,55,0,0.12)]"
-                      : "border-[#eadfd3] shadow-xs hover:shadow-md"
-                  }`}
-                >
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#f4f3f1]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={menu.foto_url}
-                      alt={menu.nama}
-                      className="h-full w-full object-cover"
-                      loading="lazy"
-                    />
-                    <span className="absolute left-3 top-3 rounded-lg bg-[#231815]/80 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white backdrop-blur-xs">
-                      {menu.kategori}
-                    </span>
-                    <span
-                      className={`absolute right-3 top-3 rounded-lg px-2.5 py-1 text-[11px] font-bold ${
-                        soldOut
-                          ? "bg-[#ba1a1a] text-white"
-                          : "bg-white/95 text-[#231815] shadow-xs"
+        <div className="mt-5 grid gap-6 lg:grid-cols-12">
+          {/* Daftar menu: 1 kolom kompak di HP, 2 kolom di tablet & desktop */}
+          <div className="lg:col-span-8">
+            {loadingDate && menus.length === 0 ? (
+              <Loading>Memuat daftar menu...</Loading>
+            ) : visibleMenus.length === 0 ? (
+              <Empty>
+                Tidak ada menu tersedia pada kategori atau tanggal ini. Pilih kategori lain atau
+                ubah tanggal pengambilan.
+              </Empty>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
+                {visibleMenus.map((menu, index) => {
+                  const qty = cartQtyMap.get(menu.id) ?? 0;
+                  const soldOut = menu.sisa_stok_hari_ini <= 0 || quota.sisa <= 0;
+                  const maxAllowed = Math.min(
+                    menu.sisa_stok_hari_ini,
+                    quota.sisa - (pricing.totalBox - qty)
+                  );
+                  const isFirst = index === 0;
+
+                  return (
+                    <article
+                      key={menu.id}
+                      className={`card flex flex-col overflow-hidden ${
+                        qty > 0 ? "border-accent" : ""
                       }`}
                     >
-                      {soldOut ? "Habis" : `Stok: ${menu.sisa_stok_hari_ini}`}
-                    </span>
-                  </div>
+                      {/* Di HP: baris horizontal (foto 96px kiri, info kanan) agar padat & hemat guliran;
+                          mulai sm: foto lebar di atas */}
+                      <div className="flex gap-3 p-3 sm:block sm:p-0">
+                        <div className="h-24 w-24 shrink-0 overflow-hidden rounded-ctl bg-sand sm:aspect-[16/10] sm:h-auto sm:w-full sm:rounded-none">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={menu.foto_url}
+                            alt={menu.nama}
+                            width={480}
+                            height={300}
+                            loading={isFirst ? "eager" : "lazy"}
+                            fetchPriority={isFirst ? "high" : undefined}
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
 
-                  <div className="flex flex-1 flex-col p-4">
-                    <h3 className="text-base font-extrabold text-[#231815]">{menu.nama}</h3>
-                    {menu.deskripsi && (
-                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#68544b]">
-                        {menu.deskripsi}
-                      </p>
-                    )}
-
-                    <div className="mt-auto pt-4">
-                      <div className="flex items-baseline justify-between">
-                        <span className="text-lg font-extrabold text-[#9e3700]">
-                          {formatRupiah(menu.harga)}
-                        </span>
-                        <span className="text-xs font-medium text-[#68544b]">/ {menu.unit}</span>
+                        <div className="flex min-w-0 flex-1 flex-col sm:p-4 sm:pb-0">
+                          <div className="flex items-start justify-between gap-2">
+                            <h3 className="text-base font-extrabold leading-snug text-ink">
+                              {menu.nama}
+                            </h3>
+                            <span className={`badge shrink-0 ${soldOut ? "badge-bad" : "badge-neutral"}`}>
+                              {soldOut ? "Habis" : `Stok ${menu.sisa_stok_hari_ini}`}
+                            </span>
+                          </div>
+                          {menu.deskripsi && (
+                            <p className="mt-1 line-clamp-2 text-sm text-ink-soft">
+                              {menu.deskripsi}
+                            </p>
+                          )}
+                          <p className="num mt-2 text-base font-extrabold text-ink">
+                            {formatRupiah(menu.harga)}{" "}
+                            <span className="text-xs font-semibold text-ink-soft">
+                              / {menu.unit}
+                            </span>
+                          </p>
+                        </div>
                       </div>
 
-                      <div className="mt-3 flex items-center justify-between gap-2">
+                      {/* Kontrol kuantitas: target ketuk >= 44px, jarak antar tombol jelas */}
+                      <div className="mt-auto border-t border-rule p-3 sm:p-4 sm:pt-3">
                         {qty === 0 ? (
-                          <div className="flex w-full gap-2">
+                          <div className="flex gap-2">
                             <button
                               type="button"
                               disabled={soldOut || maxAllowed <= 0}
                               onClick={() => handleAdd(menu, Math.min(10, maxAllowed))}
-                              className="flex-1 rounded-xl bg-[#9e3700] px-3 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#832600] disabled:cursor-not-allowed disabled:bg-[#d6c8bc]"
+                              className="btn btn-primary flex-1"
                             >
-                              + Tambah {Math.min(10, Math.max(1, maxAllowed))} {menu.unit}
+                              Tambah {Math.min(10, Math.max(1, maxAllowed))} {menu.unit}
                             </button>
                             <button
                               type="button"
                               disabled={soldOut || maxAllowed <= 0}
                               onClick={() => handleAdd(menu, 1)}
-                              className="rounded-xl border border-[#eadfd3] bg-[#faf7f2] px-3 py-2.5 text-xs font-bold text-[#231815] hover:bg-[#efeeeb] disabled:cursor-not-allowed disabled:opacity-50"
+                              className="btn btn-secondary"
                               aria-label={`Tambah 1 ${menu.nama}`}
                             >
                               +1
                             </button>
                           </div>
                         ) : (
-                          <div className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#9e3700]/30 bg-[#fff8f5] p-1">
+                          <div className="flex items-center justify-between gap-2">
                             <button
                               type="button"
                               onClick={() => decrementItem(menu.id, 1)}
-                              className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-[#9e3700] shadow-xs hover:bg-[#f4f3f1]"
-                              aria-label={`Kurangi ${menu.nama}`}
+                              className="btn btn-secondary"
+                              aria-label={`Kurangi 1 ${menu.nama}`}
                             >
-                              <Minus className="h-4 w-4" />
+                              −
                             </button>
+                            <label className="sr-only" htmlFor={`qty-${menu.id}`}>
+                              Jumlah {menu.nama}
+                            </label>
                             <input
+                              id={`qty-${menu.id}`}
                               type="number"
+                              inputMode="numeric"
                               min={0}
                               max={maxAllowed}
                               value={qty}
@@ -450,8 +426,7 @@ export function HomeCatalogClient({
                                   Math.min(isNaN(val) ? 0 : val, maxAllowed)
                                 );
                               }}
-                              aria-label={`Jumlah ${menu.nama}`}
-                              className="w-16 bg-transparent text-center text-sm font-extrabold tabular-nums text-[#231815] focus:outline-none"
+                              className="field num max-w-24 text-center font-extrabold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                             />
                             <button
                               type="button"
@@ -469,111 +444,122 @@ export function HomeCatalogClient({
                                   1
                                 )
                               }
-                              className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#9e3700] text-white shadow-xs hover:bg-[#832600] disabled:cursor-not-allowed disabled:opacity-40"
-                              aria-label={`Tambah ${menu.nama}`}
+                              className="btn btn-primary"
+                              aria-label={`Tambah 1 ${menu.nama}`}
                             >
-                              <Plus className="h-4 w-4" />
+                              +
                             </button>
                           </div>
                         )}
                       </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Panel Keranjang bergaya nota fisik di sisi kanan layar lebar (lg ke atas) */}
+          <aside className="hidden lg:col-span-4 lg:block lg:self-start lg:sticky lg:top-20">
+            <div className="card card-pad">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="h-sec text-ink">Keranjang Katering</h2>
+                <span className="badge badge-neutral">Ambil Mandiri</span>
+              </div>
+              <p className="mt-1 text-xs font-semibold text-ink-soft">
+                Jadwal: {formatTanggalSingkat(tanggalAmbil)} (sisa {quotaAfterCart} box)
+              </p>
+
+              <hr className="nota-rule" />
+
+              {items.length === 0 ? (
+                <p className="py-6 text-center text-sm text-ink-soft">
+                  Belum ada menu dipilih. Pilih minimal {WARTEG_CONFIG.MINIMAL_BOX} box di sebelah
+                  kiri.
+                </p>
+              ) : (
+                <>
+                  <ul className="space-y-2 text-sm">
+                    {items.map((it) => (
+                      <li key={it.menu_id} className="leader">
+                        <span className="font-semibold text-ink">
+                          {it.jumlah}x {it.nama}
+                        </span>
+                        <span className="leader-dots" aria-hidden="true" />
+                        <span className="num shrink-0 font-bold text-ink">
+                          {formatRupiah(it.harga * it.jumlah)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <hr className="nota-rule" />
+
+                  <div className="space-y-1.5 text-sm">
+                    <div className="flex justify-between text-ink-soft">
+                      <span>Subtotal ({pricing.totalBox} box)</span>
+                      <strong className="num text-ink">{formatRupiah(pricing.subtotal)}</strong>
+                    </div>
+                    <div className="flex justify-between text-ok">
+                      <span>Diskon 5% (mulai 80 box)</span>
+                      <strong className="num">
+                        {pricing.diskon > 0 ? `-${formatRupiah(pricing.diskon)}` : "Rp 0"}
+                      </strong>
+                    </div>
+                    <div className="flex justify-between pt-2 text-base font-extrabold text-ink">
+                      <span>Total Tagihan</span>
+                      <span className="num">{formatRupiah(pricing.nominalBayar)}</span>
                     </div>
                   </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
 
-        {/* SELF-PICKUP INFO STRIP */}
-        <div className="mt-14 grid gap-4 md:grid-cols-3">
-          {[
-            {
-              step: "01",
-              title: "Pilih Tanggal & Menu",
-              desc: "Pesan minimal H-1 (10 s/d 120 box per hari) langsung tanpa registrasi akun.",
-            },
-            {
-              step: "02",
-              title: "Bayar via QRIS Statis",
-              desc: "Transfer sesuai total bersih (diskon 5% otomatis untuk ≥ 80 box) lalu unggah bukti bayar.",
-            },
-            {
-              step: "03",
-              title: "Ambil Mandiri di Warteg",
-              desc: "Tunjukkan kode pesanan saat pengambilan di Jl. BDN 1 Cilandak Barat. Nota fisik diserahkan di tempat.",
-            },
-          ].map((card) => (
-            <div
-              key={card.step}
-              className="rounded-2xl border border-[#eadfd3] bg-white p-5 shadow-xs"
-            >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#fff8f5] text-xs font-extrabold text-[#9e3700]">
-                {card.step}
-              </span>
-              <h3 className="mt-3 text-base font-extrabold text-[#231815]">{card.title}</h3>
-              <p className="mt-1 text-xs leading-relaxed text-[#68544b]">{card.desc}</p>
+                  {isOverQuota && (
+                    <div className="mt-3">
+                      <Notice tone="bad">
+                        Pesanan melebihi sisa kuota ({quota.sisa} box).
+                      </Notice>
+                    </div>
+                  )}
+                  {isBelowMin && (
+                    <div className="mt-3">
+                      <Notice tone="warn">
+                        Tambah {WARTEG_CONFIG.MINIMAL_BOX - pricing.totalBox} box lagi untuk
+                        mencapai minimal {WARTEG_CONFIG.MINIMAL_BOX} box.
+                      </Notice>
+                    </div>
+                  )}
+                  {!isOverQuota && !isBelowMin && !pricing.isDiscountEligible && (
+                    <p className="mt-3 text-xs text-ink-soft">
+                      Tambah {pricing.boxNeededForDiscount} box lagi untuk potongan 5%.
+                    </p>
+                  )}
+
+                  <Link
+                    href="/checkout"
+                    className={`btn btn-block mt-4 ${isOverQuota ? "btn-secondary" : "btn-primary"}`}
+                  >
+                    Lanjut ke Checkout
+                  </Link>
+                </>
+              )}
             </div>
-          ))}
+          </aside>
+        </div>
+
+        {/* Catatan operasional pengambilan di bagian bawah (ringkas, bukan 3 kartu template) */}
+        <div className="mt-10 rounded-card border border-rule bg-sand p-4 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-5">
+          <div>
+            <h2 className="h-sec text-ink">Pengambilan Mandiri di Warteg</h2>
+            <p className="mt-1 text-sm text-ink-soft">
+              Seluruh pesanan diambil langsung di {WARTEG_CONFIG.ALAMAT} pukul{" "}
+              {WARTEG_CONFIG.JAM_BUKA} s.d. {WARTEG_CONFIG.JAM_TUTUP} WIB. Nota fisik asli
+              diserahkan saat pengambilan.
+            </p>
+          </div>
+          <Link href="/cara-pemesanan" className="btn btn-secondary mt-3 w-full shrink-0 sm:mt-0 sm:w-auto">
+            Baca Panduan Pesan
+          </Link>
         </div>
       </section>
-
-      {/* FLOATING CART SUMMARY BAR */}
-      {pricing.totalBox > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#eadfd3] bg-white/95 shadow-[0_-8px_28px_rgba(35,24,21,0.1)] backdrop-blur-md">
-          <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#fff8f5] text-[#9e3700]">
-                <ShoppingBag className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-extrabold text-[#231815]">
-                    {pricing.totalBox} Box Dipilih
-                  </span>
-                  <span className="text-sm font-extrabold text-[#9e3700]">
-                    {formatRupiah(pricing.nominalBayar)}
-                  </span>
-                  {pricing.diskon > 0 && (
-                    <span className="rounded-md bg-[#e8f5e9] px-2 py-0.5 text-[11px] font-bold text-[#1b6e44]">
-                      Hemat {formatRupiah(pricing.diskon)} (5%)
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-[#68544b]">
-                  {isOverQuota ? (
-                    <span className="font-bold text-[#ba1a1a]">
-                      Melebihi sisa kuota ({quota.sisa} box)! Kurangi jumlah pesanan.
-                    </span>
-                  ) : isBelowMin ? (
-                    <span className="font-semibold text-[#92400e]">
-                      Tambah {WARTEG_CONFIG.MINIMAL_BOX - pricing.totalBox} box lagi untuk mencapai
-                      minimum {WARTEG_CONFIG.MINIMAL_BOX} box.
-                    </span>
-                  ) : (
-                    <span>
-                      Sisa kuota setelah pesanan ini: <strong>{quotaAfterCart} box</strong> • Ambil{" "}
-                      {formatTanggalIndo(tanggalAmbil)}
-                    </span>
-                  )}
-                </p>
-              </div>
-            </div>
-
-            <Link
-              href="/checkout"
-              className={`inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white transition-colors ${
-                isOverQuota
-                  ? "bg-[#8c7a6b]"
-                  : "bg-[#9e3700] hover:bg-[#832600]"
-              }`}
-            >
-              <span>Lanjut Checkout</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

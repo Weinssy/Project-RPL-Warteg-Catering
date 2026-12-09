@@ -2,19 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import {
-  AlertCircle,
-  CheckCircle2,
-  ChefHat,
-  Eye,
-  FileText,
-  Loader2,
-  MessageCircle,
-  PackageCheck,
-  Search,
-  X,
-} from "lucide-react";
 import { KitchenStatusBadge, PaymentStatusBadge } from "@/components/customer/StatusBadge";
+import { Modal } from "@/components/ui/Modal";
+import { Empty, Loading, Notice } from "@/components/ui/Notice";
 import {
   formatJamWib,
   formatRupiah,
@@ -89,253 +79,223 @@ export default function AdminPemesanPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-[#1a1c1a]">Daftar Pemesan</h1>
-        <p className="mt-0.5 text-sm text-[#5a4138]">
-          Kelola antrean masak dapur, perbarui status siap diambil, dan kirim notifikasi WhatsApp
-          pelanggan.
+        <h1 className="h-page text-ink">Daftar Pemesan</h1>
+        <p className="mt-0.5 text-sm text-ink-soft">
+          Kelola antrean masak dapur, ubah status siap diambil, dan kirim notifikasi WhatsApp.
         </p>
       </div>
 
-      {/* Filters */}
-      <div className="grid gap-3 rounded-2xl border border-[#e8e4df] bg-white p-4 sm:grid-cols-4">
-        <div className="relative sm:col-span-2">
-          <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#5a4138]" />
+      {/* Filter menumpuk rapi di HP, melebar mulai sm */}
+      <div className="card card-pad grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="sm:col-span-2">
+          <label htmlFor="filter-q" className="label">
+            Cari pesanan
+          </label>
           <input
-            type="text"
-            placeholder="Cari kode pesanan, nama, atau No. WA..."
+            id="filter-q"
+            type="search"
+            placeholder="Kode pesanan, nama, atau nomor WhatsApp"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] py-2 pl-9 pr-3 text-sm focus:border-[#a33900] focus:bg-white focus:outline-none"
+            className="field"
           />
         </div>
-        <input
-          type="date"
-          value={tanggal}
-          onChange={(e) => setTanggal(e.target.value)}
-          className="rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3 py-2 text-sm font-semibold focus:border-[#a33900] focus:bg-white focus:outline-none"
-        />
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3 py-2 text-sm font-semibold focus:border-[#a33900] focus:bg-white focus:outline-none"
-        >
-          <option value="semua">Semua Status Dapur</option>
-          <option value="Menunggu Konfirmasi">Menunggu Konfirmasi</option>
-          <option value="Dikonfirmasi">Dikonfirmasi</option>
-          <option value="Sedang Dimasak">Sedang Dimasak</option>
-          <option value="Siap Diambil">Siap Diambil</option>
-          <option value="Selesai">Selesai</option>
-          <option value="Dibatalkan">Dibatalkan</option>
-        </select>
+        <div>
+          <label htmlFor="filter-tgl" className="label">
+            Tanggal ambil
+          </label>
+          <input
+            id="filter-tgl"
+            type="date"
+            value={tanggal}
+            onChange={(e) => setTanggal(e.target.value)}
+            className="field"
+          />
+        </div>
+        <div>
+          <label htmlFor="filter-status" className="label">
+            Status dapur
+          </label>
+          <select
+            id="filter-status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="field"
+          >
+            <option value="semua">Semua status</option>
+            <option value="Menunggu Konfirmasi">Menunggu Konfirmasi</option>
+            <option value="Dikonfirmasi">Dikonfirmasi</option>
+            <option value="Sedang Dimasak">Sedang Dimasak</option>
+            <option value="Siap Diambil">Siap Diambil</option>
+            <option value="Selesai">Selesai</option>
+            <option value="Dibatalkan">Dibatalkan</option>
+          </select>
+        </div>
       </div>
 
-      {errorMsg && (
-        <div className="flex items-center gap-2 rounded-2xl bg-[#ffdad6] p-4 text-sm font-semibold text-[#ba1a1a]">
-          <AlertCircle className="h-5 w-5 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-
-      {toast && (
-        <div className="flex items-center gap-2 rounded-2xl bg-[#e8f5e9] p-4 text-sm font-semibold text-[#006947]">
-          <CheckCircle2 className="h-5 w-5 shrink-0" />
-          <span>{toast}</span>
-        </div>
-      )}
+      {errorMsg && <Notice tone="bad">{errorMsg}</Notice>}
+      {toast && <Notice tone="ok">{toast}</Notice>}
 
       {loading ? (
-        <div className="flex items-center gap-2 py-12 text-sm text-[#5a4138]">
-          <Loader2 className="h-5 w-5 animate-spin text-[#a33900]" />
-          <span>Memuat daftar pemesan...</span>
-        </div>
+        <Loading>Memuat daftar pemesan...</Loading>
       ) : orders.length === 0 ? (
-        <div className="rounded-2xl border border-[#e8e4df] bg-white p-10 text-center text-sm text-[#5a4138]">
-          Tidak ada pesanan yang cocok dengan filter.
-        </div>
+        <Empty>Tidak ada pesanan yang cocok dengan filter saat ini.</Empty>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-[#e8e4df] bg-white shadow-xs">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-[#e8e4df] bg-[#faf9f6] text-xs uppercase text-[#5a4138]">
-                <th className="px-4 py-3">Kode & Pemesan</th>
-                <th className="px-3 py-3">Jadwal Ambil</th>
-                <th className="px-3 py-3 text-right">Box & Total</th>
-                <th className="px-3 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Aksi Dapur</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#f1ece6]">
-              {orders.map((order) => {
-                const paid = isPaidStatus(order.status_bayar);
-                return (
-                  <tr key={order.id} className="hover:bg-[#faf9f6]">
-                    <td className="px-4 py-3">
-                      <span className="font-mono text-xs font-extrabold text-[#a33900]">
-                        {order.kode}
-                      </span>
-                      <p className="font-bold text-[#1a1c1a]">{order.nama_pelanggan}</p>
-                      <p className="text-xs text-[#5a4138]">{order.no_wa}</p>
-                    </td>
-                    <td className="px-3 py-3 text-xs text-[#5a4138]">
-                      <strong className="block text-[#1a1c1a]">
-                        {formatTanggalSingkat(order.tanggal_ambil)}
-                      </strong>
-                      <span>{formatJamWib(order.jam_ambil)}</span>
-                    </td>
-                    <td className="px-3 py-3 text-right">
-                      <strong className="block tabular-nums text-[#1a1c1a]">
-                        {order.total_box} box
-                      </strong>
-                      <span className="text-xs font-bold text-[#a33900]">
-                        {formatRupiah(order.nominal_bayar)}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3">
-                      <div className="flex flex-col items-start gap-1">
-                        <PaymentStatusBadge statusBayar={order.status_bayar} />
-                        <KitchenStatusBadge status={order.status} />
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedOrder(order)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#e8e4df] bg-white px-2.5 py-1.5 text-xs font-bold text-[#1a1c1a] hover:bg-[#f4f3f1]"
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                          Detail
-                        </button>
+        <div className="space-y-3">
+          {orders.map((order) => {
+            const paid = isPaidStatus(order.status_bayar);
+            return (
+              <article key={order.id} className="card card-pad space-y-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h2 className="h-sec text-ink">{order.kode}</h2>
+                    <p className="text-sm font-bold text-ink">
+                      {order.nama_pelanggan} ({order.no_wa})
+                    </p>
+                    <p className="text-xs text-ink-soft">
+                      Ambil {formatTanggalSingkat(order.tanggal_ambil)},{" "}
+                      {formatJamWib(order.jam_ambil)}
+                    </p>
+                  </div>
+                  <div className="text-left sm:text-right">
+                    <p className="num text-base font-extrabold text-ink">
+                      {formatRupiah(order.nominal_bayar)}
+                    </p>
+                    <p className="num text-xs font-semibold text-ink-soft">{order.total_box} box</p>
+                  </div>
+                </div>
 
-                        {paid &&
-                          order.status !== "Sedang Dimasak" &&
-                          order.status !== "Siap Diambil" &&
-                          order.status !== "Selesai" && (
-                            <button
-                              type="button"
-                              disabled={updatingId === order.id}
-                              onClick={() => updateKitchenStatus(order, "Sedang Dimasak")}
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#1e40af] px-2.5 py-1.5 text-xs font-bold text-white hover:bg-[#1e3a8a] disabled:opacity-50"
-                            >
-                              <ChefHat className="h-3.5 w-3.5" />
-                              Mulai Masak
-                            </button>
-                          )}
+                <div className="flex flex-wrap gap-1.5">
+                  <PaymentStatusBadge statusBayar={order.status_bayar} />
+                  <KitchenStatusBadge status={order.status} />
+                </div>
 
-                        {paid && order.status === "Sedang Dimasak" && (
-                          <button
-                            type="button"
-                            disabled={updatingId === order.id}
-                            onClick={() => updateKitchenStatus(order, "Siap Diambil")}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#006947] px-2.5 py-1.5 text-xs font-bold text-white hover:bg-[#005237] disabled:opacity-50"
-                          >
-                            <PackageCheck className="h-3.5 w-3.5" />
-                            Siap Diambil
-                          </button>
-                        )}
+                <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedOrder(order)}
+                    className="btn btn-secondary w-full sm:w-auto"
+                  >
+                    Lihat Detail
+                  </button>
 
-                        {paid && order.status === "Siap Diambil" && (
-                          <button
-                            type="button"
-                            disabled={updatingId === order.id}
-                            onClick={() => updateKitchenStatus(order, "Selesai")}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#1a1c1a] px-2.5 py-1.5 text-xs font-bold text-white hover:bg-[#333] disabled:opacity-50"
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            Selesai
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                  {paid &&
+                    order.status !== "Sedang Dimasak" &&
+                    order.status !== "Siap Diambil" &&
+                    order.status !== "Selesai" && (
+                      <button
+                        type="button"
+                        disabled={updatingId === order.id}
+                        onClick={() => updateKitchenStatus(order, "Sedang Dimasak")}
+                        className="btn btn-primary w-full sm:w-auto"
+                      >
+                        Mulai Masak
+                      </button>
+                    )}
+
+                  {paid && order.status === "Sedang Dimasak" && (
+                    <button
+                      type="button"
+                      disabled={updatingId === order.id}
+                      onClick={() => updateKitchenStatus(order, "Siap Diambil")}
+                      className="btn btn-ok w-full sm:w-auto"
+                    >
+                      Tandai Siap Diambil
+                    </button>
+                  )}
+
+                  {paid && order.status === "Siap Diambil" && (
+                    <button
+                      type="button"
+                      disabled={updatingId === order.id}
+                      onClick={() => updateKitchenStatus(order, "Selesai")}
+                      className="btn btn-ink w-full sm:w-auto"
+                    >
+                      Tandai Selesai
+                    </button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
 
-      {/* Detail Modal */}
-      {selectedOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
-            <div className="flex items-start justify-between gap-3 border-b border-[#e8e4df] pb-3">
-              <div>
-                <span className="font-mono text-xs font-extrabold text-[#a33900]">
-                  {selectedOrder.kode}
-                </span>
-                <h2 className="text-lg font-extrabold text-[#1a1c1a]">
-                  {selectedOrder.nama_pelanggan}
-                </h2>
-                <p className="text-xs text-[#5a4138]">
-                  WA: {selectedOrder.no_wa} • Ambil {formatTanggalIndo(selectedOrder.tanggal_ambil)}{" "}
-                  pukul {formatJamWib(selectedOrder.jam_ambil)}
-                </p>
+      <Modal
+        open={Boolean(selectedOrder)}
+        onClose={() => setSelectedOrder(null)}
+        title={`Detail Pesanan ${selectedOrder?.kode || ""}`}
+      >
+        {selectedOrder && (
+          <div className="space-y-4">
+            <div>
+              <p className="text-base font-extrabold text-ink">{selectedOrder.nama_pelanggan}</p>
+              <p className="text-sm text-ink-soft">
+                WA: {selectedOrder.no_wa} | Ambil {formatTanggalIndo(selectedOrder.tanggal_ambil)},{" "}
+                {formatJamWib(selectedOrder.jam_ambil)}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <PaymentStatusBadge statusBayar={selectedOrder.status_bayar} />
+                <KitchenStatusBadge status={selectedOrder.status} />
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedOrder(null)}
-                className="rounded-lg p-1.5 hover:bg-[#f4f3f1]"
-              >
-                <X className="h-4 w-4" />
-              </button>
             </div>
 
-            <div className="mt-4 flex flex-wrap gap-2">
-              <PaymentStatusBadge statusBayar={selectedOrder.status_bayar} />
-              <KitchenStatusBadge status={selectedOrder.status} />
-            </div>
+            <hr className="nota-rule" />
 
-            <ul className="mt-4 divide-y divide-[#f1ece6] text-sm">
+            <ul className="space-y-2 text-sm">
               {selectedOrder.items.map((it) => (
-                <li key={it.id} className="flex justify-between py-2">
-                  <span>
-                    {it.nama_menu} × <strong>{it.jumlah}</strong> {it.unit}
+                <li key={it.id} className="leader">
+                  <span className="text-ink">
+                    {it.nama_menu} x <strong>{it.jumlah}</strong> {it.unit}
                   </span>
-                  <span className="font-bold">{formatRupiah(it.subtotal)}</span>
+                  <span className="leader-dots" aria-hidden="true" />
+                  <span className="num shrink-0 font-bold text-ink">
+                    {formatRupiah(it.subtotal)}
+                  </span>
                 </li>
               ))}
             </ul>
 
-            <div className="mt-3 space-y-1 rounded-xl bg-[#faf9f6] p-3 text-xs">
-              <div className="flex justify-between">
+            <hr className="nota-rule" />
+
+            <div className="space-y-1.5 text-sm">
+              <div className="flex justify-between text-ink-soft">
                 <span>Subtotal ({selectedOrder.total_box} box)</span>
-                <strong>{formatRupiah(selectedOrder.total_harga)}</strong>
+                <strong className="num text-ink">{formatRupiah(selectedOrder.total_harga)}</strong>
               </div>
               {selectedOrder.diskon > 0 && (
-                <div className="flex justify-between text-[#006947]">
-                  <span>Voucher Diskon 5%</span>
-                  <strong>-{formatRupiah(selectedOrder.diskon)}</strong>
+                <div className="flex justify-between text-ok">
+                  <span>Diskon 5%</span>
+                  <strong className="num">-{formatRupiah(selectedOrder.diskon)}</strong>
                 </div>
               )}
-              <div className="flex justify-between border-t border-[#e8e4df] pt-1.5 text-sm font-extrabold">
+              <div className="flex justify-between pt-1 text-base font-extrabold text-ink">
                 <span>Total Tagihan Bersih</span>
-                <span className="text-[#a33900]">{formatRupiah(selectedOrder.nominal_bayar)}</span>
+                <span className="num">{formatRupiah(selectedOrder.nominal_bayar)}</span>
               </div>
             </div>
 
             {selectedOrder.catatan && (
-              <p className="mt-3 rounded-xl bg-[#fff8f5] p-3 text-xs text-[#5a4138]">
-                <strong className="text-[#1a1c1a]">Catatan:</strong> {selectedOrder.catatan}
+              <p className="rounded-ctl bg-cream p-3 text-sm text-ink-soft">
+                <strong className="text-ink">Catatan:</strong> {selectedOrder.catatan}
               </p>
             )}
 
-            <div className="mt-5 flex flex-wrap gap-2">
+            <div className="flex flex-col gap-2 pt-1 sm:flex-row">
               {selectedOrder.token_nota && (
                 <Link
-                  href={`/invoice?kode=${encodeURIComponent(selectedOrder.kode)}&t=${encodeURIComponent(
-                    selectedOrder.token_nota
-                  )}`}
+                  href={`/invoice?kode=${encodeURIComponent(
+                    selectedOrder.kode
+                  )}&t=${encodeURIComponent(selectedOrder.token_nota)}`}
                   target="_blank"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#e8e4df] px-3.5 py-2 text-xs font-bold text-[#1a1c1a] hover:bg-[#f4f3f1]"
+                  rel="noopener noreferrer"
+                  className="btn btn-secondary flex-1"
                 >
-                  <FileText className="h-3.5 w-3.5" />
                   Buka Invoice
                 </Link>
               )}
-
               <a
                 href={buildAdminNotifyWaUrl(
                   selectedOrder,
@@ -349,15 +309,14 @@ export default function AdminPemesanPage() {
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#006947] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#005237]"
+                className="btn btn-ok flex-1"
               >
-                <MessageCircle className="h-3.5 w-3.5" />
                 Kirim Notifikasi WhatsApp
               </a>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }

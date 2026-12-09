@@ -2,12 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, ShoppingBag, UtensilsCrossed, X } from "lucide-react";
-import { useState } from "react";
 import { useCart } from "@/context/CartContext";
 import { WARTEG_CONFIG } from "@/lib/config";
 
-const NAV_LINKS = [
+const DESKTOP_LINKS = [
   { href: "/", label: "Katalog Menu" },
   { href: "/cara-pemesanan", label: "Cara Pesan" },
   { href: "/cek-status", label: "Cek Status" },
@@ -16,95 +14,142 @@ const NAV_LINKS = [
 export function CustomerNavbar() {
   const pathname = usePathname();
   const { pricing } = useCart();
-  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-[#eadfd3] bg-[#faf7f2]/95 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#9e3700] text-white shadow-sm transition-transform group-hover:scale-105">
-            <UtensilsCrossed className="h-5 w-5" />
+    <>
+      <a
+        href="#konten"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 btn btn-ink"
+      >
+        Lewati ke konten
+      </a>
+
+      {/* Strip info operasional tipis, khusus layar sm ke atas agar header HP tetap ringkas */}
+      <div className="no-print hidden bg-ink text-cream text-xs sm:block">
+        <div className="wrap flex items-center justify-between gap-4 py-1.5">
+          <span>
+            {WARTEG_CONFIG.ALAMAT} | Ambil mandiri pukul {WARTEG_CONFIG.JAM_BUKA} s.d.{" "}
+            {WARTEG_CONFIG.JAM_TUTUP} WIB
           </span>
-          <div className="leading-tight">
-            <span className="block text-base font-extrabold tracking-tight text-[#231815]">
-              {WARTEG_CONFIG.NAMA_WARTEG}
-            </span>
-            <span className="block text-[11px] font-medium text-[#68544b]">
-              Katering Nasi Box • Cilandak Barat
-            </span>
-          </div>
-        </Link>
-
-        {/* Desktop Nav */}
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Navigasi utama">
-          {NAV_LINKS.map((link) => {
-            const active =
-              link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-                  active
-                    ? "bg-[#fff8f5] text-[#9e3700]"
-                    : "text-[#68544b] hover:bg-[#f4f3f1] hover:text-[#231815]"
-                }`}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="flex items-center gap-2">
-          <Link
-            href="/checkout"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#9e3700] px-3.5 py-2 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#832600]"
+          <a
+            href={`https://wa.me/${WARTEG_CONFIG.WHATSAPP_NUMBER}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold underline underline-offset-4 hover:text-sand"
           >
-            <ShoppingBag className="h-4 w-4" />
-            <span className="hidden sm:inline">Keranjang</span>
-            <span className="rounded-lg bg-white/20 px-2 py-0.5 text-xs font-extrabold tabular-nums">
-              {pricing.totalBox} box
-            </span>
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => setMobileOpen((v) => !v)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#eadfd3] bg-white text-[#231815] md:hidden"
-            aria-label="Buka menu navigasi"
-            aria-expanded={mobileOpen}
-          >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+            WhatsApp {WARTEG_CONFIG.TELEPON_DISPLAY}
+          </a>
         </div>
       </div>
 
-      {/* Mobile Nav */}
-      {mobileOpen && (
-        <div className="border-t border-[#eadfd3] bg-white px-4 py-3 md:hidden">
-          <nav className="flex flex-col gap-1">
-            {NAV_LINKS.map((link) => {
-              const active =
-                link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
+      {/* Bar atas solid tanpa blur, kompak di HP (56px) agar konten mendominasi layar */}
+      <header className="no-print sticky top-0 z-40 border-b border-rule bg-paper">
+        <div className="wrap flex h-14 items-center justify-between gap-3 md:h-16">
+          <Link href="/" className="inline-flex min-h-11 min-w-0 flex-col justify-center">
+            <span className="block truncate text-base font-extrabold tracking-tight text-ink md:text-lg">
+              {WARTEG_CONFIG.NAMA_WARTEG}
+            </span>
+            <span className="hidden text-xs font-medium text-ink-soft sm:block">
+              Katering Nasi Box, Cilandak Barat
+            </span>
+          </Link>
+
+          {/* Navigasi desktop */}
+          <nav className="hidden items-center gap-1 md:flex" aria-label="Navigasi utama">
+            {DESKTOP_LINKS.map((link) => {
+              const active = isActive(link.href);
               return (
                 <Link
                   key={link.href}
                   href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold ${
+                  aria-current={active ? "page" : undefined}
+                  className={`inline-flex min-h-11 items-center rounded-ctl px-3.5 text-sm font-bold transition-colors ${
                     active
-                      ? "bg-[#fff8f5] text-[#9e3700]"
-                      : "text-[#231815] hover:bg-[#f4f3f1]"
+                      ? "bg-sand text-ink"
+                      : "text-ink-soft hover:bg-cream hover:text-ink"
                   }`}
                 >
                   {link.label}
                 </Link>
               );
             })}
+            <Link
+              href="/checkout"
+              aria-current={isActive("/checkout") ? "page" : undefined}
+              className="btn btn-primary ml-2"
+            >
+              <span>Keranjang</span>
+              <span className="num">({pricing.totalBox})</span>
+            </Link>
           </nav>
+
+          {/* Info singkat operasional di kanan header HP */}
+          <span className="shrink-0 text-xs font-semibold text-ink-soft md:hidden">
+            Ambil {WARTEG_CONFIG.JAM_BUKA} s.d. {WARTEG_CONFIG.JAM_TUTUP}
+          </span>
         </div>
-      )}
-    </header>
+      </header>
+
+      {/* Navigasi bawah tetap khusus HP: 4 tujuan utama selalu 1 ketuk, tanpa hamburger tersembunyi */}
+      <nav
+        aria-label="Navigasi bawah pelanggan"
+        className="no-print bar-bottom md:hidden"
+      >
+        <div className="grid grid-cols-4">
+          <Link
+            href="/"
+            aria-current={isActive("/") ? "page" : undefined}
+            className={`flex min-h-14 flex-col items-center justify-center border-t-2 px-1 text-xs font-bold transition-colors ${
+              isActive("/")
+                ? "border-accent bg-sand text-ink"
+                : "border-transparent text-ink-soft hover:text-ink"
+            }`}
+          >
+            Menu
+          </Link>
+          <Link
+            href="/cara-pemesanan"
+            aria-current={isActive("/cara-pemesanan") ? "page" : undefined}
+            className={`flex min-h-14 flex-col items-center justify-center border-t-2 px-1 text-xs font-bold transition-colors ${
+              isActive("/cara-pemesanan")
+                ? "border-accent bg-sand text-ink"
+                : "border-transparent text-ink-soft hover:text-ink"
+            }`}
+          >
+            Cara Pesan
+          </Link>
+          <Link
+            href="/cek-status"
+            aria-current={isActive("/cek-status") ? "page" : undefined}
+            className={`flex min-h-14 flex-col items-center justify-center border-t-2 px-1 text-xs font-bold transition-colors ${
+              isActive("/cek-status")
+                ? "border-accent bg-sand text-ink"
+                : "border-transparent text-ink-soft hover:text-ink"
+            }`}
+          >
+            Cek Status
+          </Link>
+          <Link
+            href="/checkout"
+            aria-current={isActive("/checkout") ? "page" : undefined}
+            className={`flex min-h-14 flex-col items-center justify-center border-t-2 px-1 text-xs font-bold transition-colors ${
+              pricing.totalBox > 0 && !isActive("/checkout")
+                ? "border-accent-deep bg-accent text-white"
+                : isActive("/checkout")
+                ? "border-accent bg-sand text-ink"
+                : "border-transparent text-ink-soft hover:text-ink"
+            }`}
+          >
+            <span>{pricing.totalBox > 0 ? "Checkout" : "Keranjang"}</span>
+            {pricing.totalBox > 0 && (
+              <span className="num text-[11px] font-extrabold">{pricing.totalBox} box</span>
+            )}
+          </Link>
+        </div>
+      </nav>
+    </>
   );
 }

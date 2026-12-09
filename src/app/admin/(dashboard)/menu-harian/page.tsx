@@ -2,17 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import {
-  AlertCircle,
-  Calendar,
-  CheckCircle2,
-  Loader2,
-  Pencil,
-  PlusCircle,
-  Trash2,
-  Upload,
-  X,
-} from "lucide-react";
+import { Modal } from "@/components/ui/Modal";
+import { Empty, Loading, Notice } from "@/components/ui/Notice";
 import { getMinPickupDateISO } from "@/lib/business-rules";
 import { formatRupiah, formatTanggalIndo } from "@/lib/format";
 import type { CatalogMenuItem } from "@/lib/supabase/types";
@@ -25,7 +16,6 @@ export default function AdminMenuHarianPage() {
   const [toast, setToast] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
 
-  // Edit modal state
   const [editMenu, setEditMenu] = useState<CatalogMenuItem | null>(null);
   const [editNama, setEditNama] = useState("");
   const [editDeskripsi, setEditDeskripsi] = useState("");
@@ -78,7 +68,9 @@ export default function AdminMenuHarianPage() {
         return;
       }
       setToast(
-        `${menu.nama} pada ${tanggal} diubah menjadi ${json.tersedia ? "Tersedia" : "Tidak Tersedia"}.`
+        `${menu.nama} pada ${tanggal} diubah menjadi ${
+          json.tersedia ? "Tersedia" : "Tidak Tersedia"
+        }.`
       );
       await loadMenus(tanggal);
     } finally {
@@ -143,7 +135,7 @@ export default function AdminMenuHarianPage() {
         setErrorMsg(json.pesan || "Gagal menyimpan perubahan menu.");
         return;
       }
-      setToast(`Menu "${editNama.trim()}" berhasil diperbarui di database.`);
+      setToast(`Menu "${editNama.trim()}" berhasil diperbarui.`);
       setEditMenu(null);
       await loadMenus(tanggal);
     } finally {
@@ -152,7 +144,7 @@ export default function AdminMenuHarianPage() {
   };
 
   const handleDelete = async (m: CatalogMenuItem) => {
-    if (!window.confirm(`Hapus / nonaktifkan menu "${m.nama}"?`)) return;
+    if (!window.confirm(`Hapus atau nonaktifkan menu "${m.nama}"?`)) return;
     setBusyId(m.id);
     setErrorMsg(null);
     setToast(null);
@@ -171,242 +163,212 @@ export default function AdminMenuHarianPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[#1a1c1a]">
-            Kelola Menu Harian
-          </h1>
-          <p className="mt-0.5 text-sm text-[#5a4138]">
-            Atur ketersediaan, harga, dan stok menu untuk{" "}
-            <strong className="text-[#1a1c1a]">{formatTanggalIndo(tanggal)}</strong>.
+          <h1 className="h-page text-ink">Kelola Menu Harian</h1>
+          <p className="mt-0.5 text-sm text-ink-soft">
+            Atur ketersediaan, harga, dan stok untuk{" "}
+            <strong className="text-ink">{formatTanggalIndo(tanggal)}</strong>.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2 rounded-xl border border-[#e8e4df] bg-white px-3 py-2">
-            <Calendar className="h-4 w-4 text-[#a33900]" />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+          <div>
+            <label htmlFor="menu-tgl" className="label">
+              Tanggal jadwal
+            </label>
             <input
+              id="menu-tgl"
               type="date"
               value={tanggal}
               onChange={(e) => setTanggal(e.target.value)}
-              className="text-sm font-bold text-[#1a1c1a] focus:outline-none"
+              className="field font-bold"
             />
           </div>
-          <Link
-            href="/admin/tambah-menu"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#a33900] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#7f2b00]"
-          >
-            <PlusCircle className="h-4 w-4" />
+          <Link href="/admin/tambah-menu" className="btn btn-primary">
             Tambah Menu Baru
           </Link>
         </div>
       </div>
 
-      {errorMsg && (
-        <div className="flex items-center gap-2 rounded-2xl bg-[#ffdad6] p-4 text-sm font-semibold text-[#ba1a1a]">
-          <AlertCircle className="h-5 w-5 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-      {toast && (
-        <div className="flex items-center gap-2 rounded-2xl bg-[#e8f5e9] p-4 text-sm font-semibold text-[#006947]">
-          <CheckCircle2 className="h-5 w-5 shrink-0" />
-          <span>{toast}</span>
-        </div>
-      )}
+      {errorMsg && <Notice tone="bad">{errorMsg}</Notice>}
+      {toast && <Notice tone="ok">{toast}</Notice>}
 
       {loading ? (
-        <div className="flex items-center gap-2 py-12 text-sm text-[#5a4138]">
-          <Loader2 className="h-5 w-5 animate-spin text-[#a33900]" />
-          <span>Memuat daftar menu...</span>
-        </div>
+        <Loading>Memuat daftar menu...</Loading>
+      ) : menus.length === 0 ? (
+        <Empty>Belum ada menu terdaftar di katalog.</Empty>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {menus.map((m) => (
-            <article
-              key={m.id}
-              className={`flex flex-col overflow-hidden rounded-2xl border bg-white shadow-xs ${
-                m.tersedia_hari_ini ? "border-[#e8e4df]" : "border-[#e8e4df] opacity-75"
-              }`}
-            >
-              <div className="relative aspect-[16/9] bg-[#f4f3f1]">
+            <article key={m.id} className="card card-pad flex flex-col gap-3">
+              <div className="flex gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={m.foto_url} alt={m.nama} className="h-full w-full object-cover" />
-                <span className="absolute left-3 top-3 rounded-lg bg-[#1a1c1a]/80 px-2.5 py-0.5 text-[10px] font-bold uppercase text-white">
-                  {m.kategori}
-                </span>
-                <span
-                  className={`absolute right-3 top-3 rounded-lg px-2.5 py-0.5 text-[10px] font-extrabold ${
-                    m.tersedia_hari_ini
-                      ? "bg-[#e8f5e9] text-[#006947]"
-                      : "bg-[#ffdad6] text-[#ba1a1a]"
-                  }`}
-                >
-                  {m.tersedia_hari_ini ? "Tersedia" : "Nonaktif"}
-                </span>
+                <img
+                  src={m.foto_url}
+                  alt={m.nama}
+                  width={80}
+                  height={80}
+                  className="h-20 w-20 shrink-0 rounded-ctl border border-rule object-cover"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className={`badge ${m.tersedia_hari_ini ? "badge-ok" : "badge-bad"}`}>
+                      {m.tersedia_hari_ini ? "Tersedia" : "Nonaktif"}
+                    </span>
+                    <span className="badge badge-neutral uppercase">{m.kategori}</span>
+                  </div>
+                  <h2 className="mt-1 text-base font-extrabold text-ink">{m.nama}</h2>
+                  <p className="num text-sm font-extrabold text-ink">{formatRupiah(m.harga)}</p>
+                  <p className="num text-xs text-ink-soft">
+                    Stok {m.stok_hari_ini} | Terpesan {m.terpesan_hari_ini} | Sisa{" "}
+                    {m.sisa_stok_hari_ini}
+                  </p>
+                </div>
               </div>
 
-              <div className="flex flex-1 flex-col p-4">
-                <h2 className="text-sm font-extrabold text-[#1a1c1a]">{m.nama}</h2>
-                <p className="mt-1 text-base font-extrabold text-[#a33900]">
-                  {formatRupiah(m.harga)}
-                </p>
-                <p className="mt-0.5 text-xs text-[#5a4138]">
-                  Stok harian: <strong>{m.stok_hari_ini}</strong> • Terpesan:{" "}
-                  <strong>{m.terpesan_hari_ini}</strong> • Sisa:{" "}
-                  <strong>{m.sisa_stok_hari_ini}</strong>
-                </p>
-
-                <div className="mt-auto flex flex-wrap gap-1.5 pt-4">
-                  <button
-                    type="button"
-                    disabled={busyId === m.id}
-                    onClick={() => handleToggle(m)}
-                    className={`flex-1 rounded-xl px-3 py-2 text-xs font-bold transition-colors ${
-                      m.tersedia_hari_ini
-                        ? "border border-[#e8e4df] bg-[#faf9f6] text-[#1a1c1a] hover:bg-[#efeeeb]"
-                        : "bg-[#006947] text-white hover:bg-[#005237]"
-                    }`}
-                  >
-                    {m.tersedia_hari_ini ? "Nonaktifkan" : "Aktifkan"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openEdit(m)}
-                    className="inline-flex items-center justify-center rounded-xl border border-[#e8e4df] px-3 py-2 text-xs font-bold text-[#1a1c1a] hover:bg-[#f4f3f1]"
-                    title="Edit Menu"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busyId === m.id}
-                    onClick={() => handleDelete(m)}
-                    className="inline-flex items-center justify-center rounded-xl border border-[#fecaca] px-3 py-2 text-xs font-bold text-[#ba1a1a] hover:bg-[#ffdad6]"
-                    title="Hapus Menu"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+              <div className="mt-auto flex flex-wrap gap-2 border-t border-rule pt-3">
+                <button
+                  type="button"
+                  disabled={busyId === m.id}
+                  onClick={() => handleToggle(m)}
+                  className={`btn flex-1 ${m.tersedia_hari_ini ? "btn-secondary" : "btn-ok"}`}
+                >
+                  {m.tersedia_hari_ini ? "Nonaktifkan" : "Aktifkan"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openEdit(m)}
+                  className="btn btn-secondary"
+                >
+                  Ubah
+                </button>
+                <button
+                  type="button"
+                  disabled={busyId === m.id}
+                  onClick={() => handleDelete(m)}
+                  className="btn btn-secondary text-bad"
+                >
+                  Hapus
+                </button>
               </div>
             </article>
           ))}
         </div>
       )}
 
-      {/* Edit Modal */}
-      {editMenu && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <form
-            onSubmit={handleSaveEdit}
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
-          >
-            <div className="flex items-center justify-between border-b border-[#e8e4df] pb-3">
-              <h2 className="text-lg font-extrabold text-[#1a1c1a]">Edit Menu</h2>
-              <button
-                type="button"
-                onClick={() => setEditMenu(null)}
-                className="rounded-lg p-1 hover:bg-[#f4f3f1]"
-              >
-                <X className="h-4 w-4" />
-              </button>
+      <Modal
+        open={Boolean(editMenu)}
+        onClose={() => setEditMenu(null)}
+        title={`Ubah Menu: ${editMenu?.nama || ""}`}
+      >
+        <form onSubmit={handleSaveEdit} className="space-y-4">
+          <div>
+            <label htmlFor="edit-nama" className="label">
+              Nama Menu
+            </label>
+            <input
+              id="edit-nama"
+              type="text"
+              required
+              value={editNama}
+              onChange={(e) => setEditNama(e.target.value)}
+              className="field"
+            />
+          </div>
+          <div>
+            <label htmlFor="edit-desc" className="label">
+              Deskripsi
+            </label>
+            <textarea
+              id="edit-desc"
+              rows={2}
+              value={editDeskripsi}
+              onChange={(e) => setEditDeskripsi(e.target.value)}
+              className="field"
+            />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="edit-harga" className="label">
+                Harga (Rp)
+              </label>
+              <input
+                id="edit-harga"
+                type="number"
+                required
+                min={500}
+                value={editHarga}
+                onChange={(e) => setEditHarga(e.target.value)}
+                className="field"
+              />
             </div>
-
-            <div className="mt-4 space-y-3">
-              <div>
-                <label className="mb-1 block text-xs font-bold">Nama Menu</label>
-                <input
-                  type="text"
-                  required
-                  value={editNama}
-                  onChange={(e) => setEditNama(e.target.value)}
-                  className="w-full rounded-xl border border-[#d6c8bc] px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold">Deskripsi</label>
-                <textarea
-                  rows={2}
-                  value={editDeskripsi}
-                  onChange={(e) => setEditDeskripsi(e.target.value)}
-                  className="w-full rounded-xl border border-[#d6c8bc] px-3 py-2 text-sm"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs font-bold">Harga (Rp)</label>
-                  <input
-                    type="number"
-                    required
-                    min={500}
-                    value={editHarga}
-                    onChange={(e) => setEditHarga(e.target.value)}
-                    className="w-full rounded-xl border border-[#d6c8bc] px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold">Stok ({tanggal})</label>
-                  <input
-                    type="number"
-                    required
-                    min={0}
-                    max={120}
-                    value={editStok}
-                    onChange={(e) => setEditStok(e.target.value)}
-                    className="w-full rounded-xl border border-[#d6c8bc] px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold">Kategori</label>
-                <select
-                  value={editKategori}
-                  onChange={(e) => setEditKategori(e.target.value)}
-                  className="w-full rounded-xl border border-[#d6c8bc] px-3 py-2 text-sm"
-                >
-                  <option value="paket a">Paket A</option>
-                  <option value="paket b">Paket B</option>
-                  <option value="paket c">Paket C</option>
-                  <option value="nasi">Nasi</option>
-                  <option value="lauk">Lauk</option>
-                  <option value="sayur">Sayur & Minuman</option>
-                </select>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold">Ganti Foto (Opsional)</label>
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3.5 py-2 text-xs font-bold hover:bg-[#efeeeb]">
-                  <Upload className="h-3.5 w-3.5 text-[#a33900]" />
-                  <span>{uploadingPhoto ? "Mengunggah..." : "Unggah Foto Baru"}</span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handlePhotoUpload}
-                    className="hidden"
-                  />
-                </label>
-              </div>
+            <div>
+              <label htmlFor="edit-stok" className="label">
+                Stok ({tanggal})
+              </label>
+              <input
+                id="edit-stok"
+                type="number"
+                required
+                min={0}
+                max={120}
+                value={editStok}
+                onChange={(e) => setEditStok(e.target.value)}
+                className="field"
+              />
             </div>
-
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setEditMenu(null)}
-                className="rounded-xl border border-[#e8e4df] px-4 py-2 text-xs font-bold"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                disabled={savingEdit || uploadingPhoto}
-                className="rounded-xl bg-[#a33900] px-4 py-2 text-xs font-bold text-white hover:bg-[#7f2b00] disabled:opacity-50"
-              >
-                {savingEdit ? "Menyimpan..." : "Simpan Perubahan"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          </div>
+          <div>
+            <label htmlFor="edit-kategori" className="label">
+              Kategori
+            </label>
+            <select
+              id="edit-kategori"
+              value={editKategori}
+              onChange={(e) => setEditKategori(e.target.value)}
+              className="field"
+            >
+              <option value="paket a">Paket A</option>
+              <option value="paket b">Paket B</option>
+              <option value="paket c">Paket C</option>
+              <option value="nasi">Nasi</option>
+              <option value="lauk">Lauk</option>
+              <option value="sayur">Sayur dan Minuman</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="edit-foto" className="label">
+              Ganti Foto Menu (Opsional)
+            </label>
+            <input
+              id="edit-foto"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handlePhotoUpload}
+              className="field"
+            />
+            {uploadingPhoto && <p className="hint">Mengunggah foto...</p>}
+          </div>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setEditMenu(null)}
+              className="btn btn-secondary"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={savingEdit || uploadingPhoto}
+              className="btn btn-primary"
+            >
+              {savingEdit ? "Menyimpan..." : "Simpan Perubahan"}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

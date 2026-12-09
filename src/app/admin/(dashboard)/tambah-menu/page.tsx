@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AlertCircle, CheckCircle2, Loader2, PlusCircle, Upload } from "lucide-react";
+import { Notice } from "@/components/ui/Notice";
 
 export default function AdminTambahMenuPage() {
   const router = useRouter();
@@ -63,7 +63,7 @@ export default function AdminTambahMenuPage() {
         setErrorMsg(json.pesan || "Gagal menambahkan menu baru.");
         return;
       }
-      setSuccessMsg(`Menu "${nama.trim()}" berhasil ditambahkan ke katalog!`);
+      setSuccessMsg(`Menu "${nama.trim()}" berhasil ditambahkan ke katalog.`);
       setTimeout(() => router.push("/admin/menu-harian"), 1000);
     } finally {
       setSaving(false);
@@ -71,38 +71,21 @@ export default function AdminTambahMenuPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="max-w-2xl space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-[#1a1c1a]">
-          Tambah Menu Katering Baru
-        </h1>
-        <p className="mt-0.5 text-sm text-[#5a4138]">
-          Menu baru otomatis tersimpan di Supabase PostgreSQL dan langsung tampil pada katalog
-          pelanggan.
+        <h1 className="h-page text-ink">Tambah Menu Katering Baru</h1>
+        <p className="mt-0.5 text-sm text-ink-soft">
+          Menu baru langsung tersimpan di database dan muncul pada katalog pelanggan.
         </p>
       </div>
 
-      {errorMsg && (
-        <div className="flex items-center gap-2 rounded-2xl bg-[#ffdad6] p-4 text-sm font-semibold text-[#ba1a1a]">
-          <AlertCircle className="h-5 w-5 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
+      {errorMsg && <Notice tone="bad">{errorMsg}</Notice>}
+      {successMsg && <Notice tone="ok">{successMsg}</Notice>}
 
-      {successMsg && (
-        <div className="flex items-center gap-2 rounded-2xl bg-[#e8f5e9] p-4 text-sm font-semibold text-[#006947]">
-          <CheckCircle2 className="h-5 w-5 shrink-0" />
-          <span>{successMsg}</span>
-        </div>
-      )}
-
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-4 rounded-2xl border border-[#e8e4df] bg-white p-6 shadow-xs"
-      >
+      <form onSubmit={handleSubmit} className="card card-pad space-y-4">
         <div>
-          <label htmlFor="m-nama" className="mb-1.5 block text-xs font-bold text-[#1a1c1a]">
-            Nama Menu <span className="text-[#a33900]">*</span>
+          <label htmlFor="m-nama" className="label">
+            Nama Menu
           </label>
           <input
             id="m-nama"
@@ -111,28 +94,28 @@ export default function AdminTambahMenuPage() {
             placeholder="Contoh: Paket Rendang Sapi Komplit"
             value={nama}
             onChange={(e) => setNama(e.target.value)}
-            className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3.5 py-2.5 text-sm focus:border-[#a33900] focus:bg-white focus:outline-none"
+            className="field"
           />
         </div>
 
         <div>
-          <label htmlFor="m-desc" className="mb-1.5 block text-xs font-bold text-[#1a1c1a]">
+          <label htmlFor="m-desc" className="label">
             Deskripsi Singkat
           </label>
           <textarea
             id="m-desc"
             rows={3}
-            placeholder="Contoh: Nasi Putih + Rendang Daging Empuk + Daun Singkong + Sambal Hijau"
+            placeholder="Contoh: Nasi Putih, Rendang Daging, Daun Singkong, dan Sambal Hijau"
             value={deskripsi}
             onChange={(e) => setDeskripsi(e.target.value)}
-            className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3.5 py-2.5 text-sm focus:border-[#a33900] focus:bg-white focus:outline-none"
+            className="field"
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="m-harga" className="mb-1.5 block text-xs font-bold text-[#1a1c1a]">
-              Harga (Rp) <span className="text-[#a33900]">*</span>
+            <label htmlFor="m-harga" className="label">
+              Harga (Rp)
             </label>
             <input
               id="m-harga"
@@ -142,32 +125,13 @@ export default function AdminTambahMenuPage() {
               placeholder="25000"
               value={harga}
               onChange={(e) => setHarga(e.target.value)}
-              className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3.5 py-2.5 text-sm focus:border-[#a33900] focus:bg-white focus:outline-none"
+              className="field"
             />
           </div>
 
           <div>
-            <label htmlFor="m-kat" className="mb-1.5 block text-xs font-bold text-[#1a1c1a]">
-              Kategori <span className="text-[#a33900]">*</span>
-            </label>
-            <select
-              id="m-kat"
-              value={kategori}
-              onChange={(e) => setKategori(e.target.value)}
-              className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3.5 py-2.5 text-sm focus:border-[#a33900] focus:bg-white focus:outline-none"
-            >
-              <option value="paket a">Paket A</option>
-              <option value="paket b">Paket B</option>
-              <option value="paket c">Paket C</option>
-              <option value="nasi">Nasi</option>
-              <option value="lauk">Lauk</option>
-              <option value="sayur">Sayur & Minuman</option>
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="m-stok" className="mb-1.5 block text-xs font-bold text-[#1a1c1a]">
-              Stok Default (Maks 120)
+            <label htmlFor="m-stok" className="label">
+              Stok Default (Maksimal 120)
             </label>
             <input
               id="m-stok"
@@ -177,34 +141,51 @@ export default function AdminTambahMenuPage() {
               max={120}
               value={stok}
               onChange={(e) => setStok(e.target.value)}
-              className="w-full rounded-xl border border-[#d6c8bc] bg-[#faf9f6] px-3.5 py-2.5 text-sm focus:border-[#a33900] focus:bg-white focus:outline-none"
+              className="field"
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-bold text-[#1a1c1a]">
-            Foto Menu (Supabase Storage)
+          <label htmlFor="m-kat" className="label">
+            Kategori
           </label>
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#d6c8bc] bg-[#faf9f6] p-5 text-center hover:border-[#a33900]">
-            <Upload className="h-6 w-6 text-[#a33900]" />
-            <span className="mt-1.5 text-xs font-bold text-[#1a1c1a]">
-              {uploading ? "Mengunggah foto..." : "Klik untuk memilih foto (JPG/PNG/WebP, maks 5 MB)"}
-            </span>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={handlePhotoUpload}
-              className="hidden"
-            />
+          <select
+            id="m-kat"
+            value={kategori}
+            onChange={(e) => setKategori(e.target.value)}
+            className="field"
+          >
+            <option value="paket a">Paket A</option>
+            <option value="paket b">Paket B</option>
+            <option value="paket c">Paket C</option>
+            <option value="nasi">Nasi</option>
+            <option value="lauk">Lauk</option>
+            <option value="sayur">Sayur dan Minuman</option>
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="m-foto" className="label">
+            Foto Menu (JPG, PNG, atau WebP, maks. 5 MB)
           </label>
+          <input
+            id="m-foto"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handlePhotoUpload}
+            className="field"
+          />
+          {uploading && <p className="hint">Mengunggah foto ke penyimpanan...</p>}
           {previewUrl && (
-            <div className="mt-3 overflow-hidden rounded-xl border border-[#e8e4df] p-2">
+            <div className="mt-3 rounded-ctl border border-rule bg-cream p-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={previewUrl}
-                alt="Preview foto menu"
-                className="mx-auto max-h-48 rounded-lg object-cover"
+                alt="Pratinjau foto menu baru"
+                width={320}
+                height={200}
+                className="mx-auto max-h-48 w-auto object-cover"
               />
             </div>
           )}
@@ -213,19 +194,9 @@ export default function AdminTambahMenuPage() {
         <button
           type="submit"
           disabled={saving || uploading}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#a33900] px-5 py-3 text-sm font-bold text-white hover:bg-[#7f2b00] disabled:opacity-50"
+          className="btn btn-primary w-full sm:w-auto"
         >
-          {saving ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Menyimpan Menu...</span>
-            </>
-          ) : (
-            <>
-              <PlusCircle className="h-4 w-4" />
-              <span>Simpan Menu Baru</span>
-            </>
-          )}
+          {saving ? "Menyimpan menu..." : "Simpan Menu Baru"}
         </button>
       </form>
     </div>
