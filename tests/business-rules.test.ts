@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateOrderPricing,
+  countPrimaryBoxes,
   isSameWhatsApp,
   normalizeWhatsAppDigits,
   validateCustomerName,
@@ -89,6 +90,35 @@ describe("Aturan Bisnis Mutlak Warteg Pak Sanam (Matriks Black-Box TC-01 s/d TC-
     expect(validateWhatsApp("0857-8342-3626").valid).toBe(true);
     expect(normalizeWhatsAppDigits("0857-8342-3626")).toBe("6285783423626");
     expect(isSameWhatsApp("081234567890", "+62 812-3456-7890")).toBe(true);
+  });
+
+  it("hanya menghitung paket/nasi sebagai totalBox dan tetap mendiskon total subtotal jika box >= 80", () => {
+    const under80 = calculateOrderPricing([
+      { harga: 23000, jumlah: 60, kategori: "paket a" },
+      { harga: 5000, jumlah: 25, kategori: "lauk" },
+    ]);
+    expect(under80.totalBox).toBe(60);
+    expect(under80.totalPorsi).toBe(25);
+    expect(under80.isDiscountEligible).toBe(false);
+    expect(under80.diskon).toBe(0);
+    expect(under80.nominalBayar).toBe(60 * 23000 + 25 * 5000);
+
+    const at80 = calculateOrderPricing([
+      { harga: 23000, jumlah: 80, kategori: "paket a" },
+      { harga: 5000, jumlah: 10, kategori: "sayur" },
+    ]);
+    expect(at80.totalBox).toBe(80);
+    expect(at80.isDiscountEligible).toBe(true);
+    expect(at80.subtotal).toBe(1890000);
+    expect(at80.diskon).toBe(94500);
+    expect(at80.nominalBayar).toBe(1795500);
+
+    const at120PlusSides = countPrimaryBoxes([
+      { jumlah: 120, kategori: "paket a" },
+      { jumlah: 5, kategori: "sayur" },
+    ]);
+    expect(at120PlusSides).toBe(120);
+    expect(validateOrderQuantityAndQuota(at120PlusSides, 0).valid).toBe(true);
   });
 });
 

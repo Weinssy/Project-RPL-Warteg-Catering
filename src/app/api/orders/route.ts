@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import {
+  countPrimaryBoxes,
   validateCustomerName,
   validateOrderQuantityAndQuota,
   validatePickupDate,
@@ -57,14 +58,44 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, pesan: timeCheck.message }, { status: 400 });
     }
 
-    const totalBox = data.items.reduce((sum, it) => sum + it.jumlah, 0);
+    // 2. Hitung box utama dari kategori menu di database (selaras dengan RPC buat_pesanan_katering)
+    const supabase = createSupabaseServerClient();
+    const menuIds = Array.from(new Set(data.items.map((it) => it.menu_id)));
+    const { data: menuRows, error: menuError } = await supabase
+      .from("menu")
+      .select("id, kategori")
+      .in("id", menuIds);
+
+    if (menuError) {
+      return NextResponse.json(
+        { ok: false, pesan: menuError.message || "Gagal memverifikasi data menu." },
+        { status: 500 }
+      );
+    }
+
+    const kategoriById = new Map<number, string>(
+      (menuRows ?? []).map((row) => [Number(row.id), String(row.kategori ?? "")])
+    );
+
+    if (kategoriById.size !== menuIds.length) {
+      return NextResponse.json(
+        { ok: false, pesan: "Salah satu menu tidak ditemukan." },
+        { status: 400 }
+      );
+    }
+
+    const totalBox = countPrimaryBoxes(
+      data.items.map((it) => ({
+        jumlah: it.jumlah,
+        kategori: kategoriById.get(it.menu_id),
+      }))
+    );
     const minCheck = validateOrderQuantityAndQuota(totalBox, 0);
     if (!minCheck.valid) {
       return NextResponse.json({ ok: false, pesan: minCheck.message }, { status: 400 });
     }
 
-    // 2. Eksekusi transaksi atomik + row-locking kuota 120 box via RPC PostgreSQL
-    const supabase = createSupabaseServerClient();
+    // 3. Eksekusi transaksi atomik + row-locking kuota 120 box via RPC PostgreSQL
     const { data: rpcData, error: rpcError } = await supabase.rpc("buat_pesanan_katering", {
       p_nama_pelanggan: data.nama_pelanggan.trim(),
       p_no_wa: data.no_wa.trim(),

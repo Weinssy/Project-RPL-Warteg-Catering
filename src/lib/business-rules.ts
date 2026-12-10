@@ -121,6 +121,8 @@ export function validateWhatsApp(input: string): { valid: boolean; message?: str
 
 export interface PricingSummary {
   totalBox: number;
+  totalPorsi: number;
+  totalItems: number;
   subtotal: number;
   diskon: number;
   nominalBayar: number;
@@ -128,22 +130,47 @@ export interface PricingSummary {
   boxNeededForDiscount: number;
 }
 
+function resolveItemUnit(item: { kategori?: string; unit?: "box" | "porsi" }): "box" | "porsi" {
+  return item.unit ?? (item.kategori ? getMenuUnit(item.kategori) : "box");
+}
+
 /**
- * Perhitungan harga & voucher diskon 5% untuk pesanan >= 80 box (TC-06, TC-07, TC-08).
+ * Menghitung total box utama (`paket*` dan `nasi`) saja agar tambahan porsi tidak masuk hitungan kuota.
+ */
+export function countPrimaryBoxes(
+  items: Array<{ jumlah: number; kategori?: string; unit?: "box" | "porsi" }>
+): number {
+  let totalBox = 0;
+  for (const item of items) {
+    if (resolveItemUnit(item) === "box") {
+      totalBox += Math.max(0, Math.floor(item.jumlah));
+    }
+  }
+  return totalBox;
+}
+
+/**
+ * Perhitungan harga & voucher diskon 5% untuk pesanan >= 80 box utama (TC-06, TC-07, TC-08).
  */
 export function calculateOrderPricing(
-  items: Array<{ harga: number; jumlah: number }>
+  items: Array<{ harga: number; jumlah: number; kategori?: string; unit?: "box" | "porsi" }>
 ): PricingSummary {
   let totalBox = 0;
+  let totalPorsi = 0;
   let subtotal = 0;
 
   for (const item of items) {
     const qty = Math.max(0, Math.floor(item.jumlah));
     const price = Math.max(0, Math.floor(item.harga));
-    totalBox += qty;
+    if (resolveItemUnit(item) === "box") {
+      totalBox += qty;
+    } else {
+      totalPorsi += qty;
+    }
     subtotal += qty * price;
   }
 
+  const totalItems = totalBox + totalPorsi;
   const isDiscountEligible = totalBox >= WARTEG_CONFIG.MIN_BOX_DISKON;
   const diskon = isDiscountEligible
     ? Math.round(subtotal * (WARTEG_CONFIG.PERSEN_DISKON / 100))
@@ -153,6 +180,8 @@ export function calculateOrderPricing(
 
   return {
     totalBox,
+    totalPorsi,
+    totalItems,
     subtotal,
     diskon,
     nominalBayar,
