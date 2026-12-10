@@ -103,3 +103,41 @@ export interface DailyQuotaInfo {
   sisa: number;
   persen: number;
 }
+
+export interface PosTransactionItemRow {
+  id: number;
+  transaksi_id: number;
+  menu_id: number;
+  nama_menu: string;
+  unit: string;
+  harga_satuan: number;
+  jumlah: number;
+  subtotal: number;
+}
+
+export interface PosTransactionRow {
+  id: number;
+  kode_struk: string;
+  admin_id: number;
+  tipe_pesanan: "dine_in" | "bungkus" | string;
+  metode_bayar: "tunai" | "qris" | string;
+  total_item: number;
+  total_harga: number;
+  uang_diterima: number;
+  kembalian: number;
+  catatan: string | null;
+  dibuat_pada: string;
+  items?: PosTransactionItemRow[];
+}
+
+export interface PosTransactionWithItems extends PosTransactionRow {
+  items: PosTransactionItemRow[];
+}
+
+export interface PosSummary {
+  jumlah_transaksi: number;
+  total_item: number;
+  omzet_tunai: number;
+  omzet_qris: number;
+  total_omzet: number;
+}

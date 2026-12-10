@@ -2,6 +2,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getVerifiedAdminSession } from "@/lib/auth";
 import { getJakartaTodayISO, getMinPickupDateISO } from "@/lib/business-rules";
 import { WARTEG_CONFIG } from "@/lib/config";
+import {
+  getJakartaDayRangeISO,
+  isValidIsoDate,
+  summarizePosTransactions,
+} from "@/lib/pos-rules";
 import { hydrateOrders } from "@/lib/queries";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { OrderRow } from "@/lib/supabase/types";
@@ -32,7 +37,27 @@ export async function GET(request: NextRequest) {
 
     const supabase = createSupabaseServerClient();
 
-    const [monthRes, dayRes] = await Promise.all([
+    const posSummaryPromise = (async () => {
+      if (!isValidIsoDate(tanggalParam)) {
+        return summarizePosTransactions([]);
+      }
+      const { start, end } = getJakartaDayRangeISO(tanggalParam);
+      const { data, error } = await supabase
+        .from("transaksi_pos")
+        .select("metode_bayar, total_item, total_harga")
+        .gte("dibuat_pada", start)
+        .lte("dibuat_pada", end);
+
+      if (error || !data) {
+        return summarizePosTransactions([]);
+      }
+
+      return summarizePosTransactions(
+        data as Array<{ metode_bayar: string; total_item: number; total_harga: number }>
+      );
+    })().catch(() => summarizePosTransactions([]));
+
+    const [monthRes, dayRes, posSummary] = await Promise.all([
       supabase
         .from("pesanan")
         .select("id, tanggal_ambil, total_box, status, status_bayar")
@@ -43,6 +68,7 @@ export async function GET(request: NextRequest) {
         .select("*")
         .eq("tanggal_ambil", tanggalParam)
         .order("jam_ambil", { ascending: true }),
+      posSummaryPromise,
     ]);
 
     // Agregasi kalender per tanggal
@@ -108,6 +134,7 @@ export async function GET(request: NextRequest) {
         (a, b) => b.total_jumlah - a.total_jumlah
       ),
       orders: dayOrders,
+      pos_summary: posSummary,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Gagal memuat rekap pesanan.";
