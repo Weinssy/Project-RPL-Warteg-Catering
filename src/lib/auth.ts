@@ -1,10 +1,38 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { ADMIN_COOKIE_MAX_AGE, ADMIN_COOKIE_NAME } from "./config";
 import { resolveMediaUrl } from "./media";
 import { createSupabaseServerClient, hasServiceRoleKey } from "./supabase/server";
 import type { AdminUser } from "./supabase/types";
 
+/**
+ * Mengekstrak token dari header Authorization dengan skema Bearer (case-insensitive).
+ */
+export function extractBearerToken(
+  authorizationHeader: string | null | undefined
+): string | null {
+  if (!authorizationHeader) return null;
+  const match = authorizationHeader.trim().match(/^Bearer\s+(.+)$/i);
+  if (!match) return null;
+  const token = match[1].trim();
+  return token || null;
+}
+
+/**
+ * Mendeteksi permintaan dari klien Android melalui header X-Client-Platform: android.
+ */
+export function isAndroidClient(request: Request): boolean {
+  return request.headers.get("x-client-platform")?.trim().toLowerCase() === "android";
+}
+
+/**
+ * Mengambil token sesi admin dengan prioritas header Authorization Bearer,
+ * lalu fallback ke HttpOnly cookie `warteg_admin_session`.
+ */
 export async function getAdminTokenFromCookie(): Promise<string | null> {
+  const headerStore = await headers();
+  const bearerToken = extractBearerToken(headerStore.get("authorization"));
+  if (bearerToken) return bearerToken;
+
   const cookieStore = await cookies();
   const token = cookieStore.get(ADMIN_COOKIE_NAME)?.value?.trim();
   return token || null;
