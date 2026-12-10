@@ -1,7 +1,9 @@
 package com.wartegpaksanam.app.core.util
 
+import android.Manifest
 import android.content.ContentValues
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaScannerConnection
@@ -11,6 +13,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.util.Base64
 import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -33,10 +36,43 @@ object MediaHelper {
     private const val MAX_INITIAL_DIMENSION_PX = 2048
     private val ALLOWED_UPLOAD_MIMES = setOf("image/jpeg", "image/png", "image/webp")
 
-    private fun detectImageMime(file: File): String? {
-        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.absolutePath, options)
-        return options.outMimeType
+    internal enum class UploadPlan {
+        KEEP_ORIGINAL,
+        COMPRESS_TO_JPEG,
+        REJECT_INVALID_IMAGE
+    }
+
+    internal data class UploadDecision(
+        val plan: UploadPlan,
+        val effectiveMime: String?
+    )
+
+    internal fun decideUploadAction(
+        fileSizeBytes: Long,
+        maxBytes: Int,
+        decodedMime: String?,
+        decodedWidth: Int,
+        decodedHeight: Int,
+        resolverMime: String?
+    ): UploadDecision {
+        if (decodedWidth <= 0 || decodedHeight <= 0) {
+            return UploadDecision(UploadPlan.REJECT_INVALID_IMAGE, null)
+        }
+        val effectiveMime = (decodedMime?.takeIf { it.isNotBlank() } ?: resolverMime)
+            ?.trim()
+            ?.lowercase(Locale.ROOT)
+        val canKeepOriginal = fileSizeBytes in 1..maxBytes.toLong() && effectiveMime in ALLOWED_UPLOAD_MIMES
+        return if (canKeepOriginal) {
+            UploadDecision(UploadPlan.KEEP_ORIGINAL, effectiveMime)
+        } else {
+            UploadDecision(UploadPlan.COMPRESS_TO_JPEG, effectiveMime)
+        }
+    }
+
+    private fun detectImageBounds(file: File): BitmapFactory.Options {
+        return BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { options ->
+            BitmapFactory.decodeFile(file.absolutePath, options)
+        }
     }
 
     fun resolveMediaUrl(
@@ -112,21 +148,36 @@ object MediaHelper {
                     )
                 }
 
-                val detectedMime = (resolverMime ?: detectImageMime(rawFile))?.lowercase(Locale.ROOT)
-                val isSupportedFormat = detectedMime in ALLOWED_UPLOAD_MIMES
+                val bounds = detectImageBounds(rawFile)
+                val decision = decideUploadAction(
+                    fileSizeBytes = rawFile.length(),
+                    maxBytes = maxBytes,
+                    decodedMime = bounds.outMimeType,
+                    decodedWidth = bounds.outWidth,
+                    decodedHeight = bounds.outHeight,
+                    resolverMime = resolverMime
+                )
 
-                if (isSupportedFormat && rawFile.length() <= maxBytes.toLong()) {
-                    val ext = extensionForMime(detectedMime)
-                    val finalFile = File(uploadDir, "upload_${System.currentTimeMillis()}.$ext")
-                    if (rawFile.renameTo(finalFile)) {
+                when (decision.plan) {
+                    UploadPlan.REJECT_INVALID_IMAGE -> {
+                        return@withContext Result.failure(
+                            IllegalArgumentException("File bukan gambar yang valid untuk diunggah.")
+                        )
+                    }
+                    UploadPlan.KEEP_ORIGINAL -> {
+                        val ext = extensionForMime(decision.effectiveMime)
+                        val finalFile = File(uploadDir, "upload_${System.currentTimeMillis()}.$ext")
+                        if (rawFile.renameTo(finalFile)) {
+                            return@withContext Result.success(finalFile)
+                        }
+                        rawFile.copyTo(finalFile, overwrite = true)
                         return@withContext Result.success(finalFile)
                     }
-                    rawFile.copyTo(finalFile, overwrite = true)
-                    return@withContext Result.success(finalFile)
+                    UploadPlan.COMPRESS_TO_JPEG -> {
+                        val compressed = compressImageFileToJpeg(rawFile, uploadDir, maxBytes, bounds)
+                        Result.success(compressed)
+                    }
                 }
-
-                val compressed = compressImageFileToJpeg(rawFile, uploadDir, maxBytes)
-                Result.success(compressed)
             } finally {
                 if (rawFile.exists()) {
                     rawFile.delete()
@@ -142,10 +193,9 @@ object MediaHelper {
     private fun compressImageFileToJpeg(
         sourceFile: File,
         targetDir: File,
-        maxBytes: Int
+        maxBytes: Int,
+        bounds: BitmapFactory.Options
     ): File {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(sourceFile.absolutePath, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
             throw IllegalArgumentException("File bukan gambar yang valid untuk diunggah.")
         }
@@ -311,6 +361,26 @@ object MediaHelper {
         }
     }
 
+    internal fun resolveUniqueTargetFile(
+        dir: File,
+        fileName: String,
+        suffixProvider: () -> String = { System.currentTimeMillis().toString() }
+    ): File {
+        val candidate = File(dir, fileName)
+        if (!candidate.exists()) return candidate
+        val dotIdx = fileName.lastIndexOf('.')
+        val base = if (dotIdx > 0) fileName.substring(0, dotIdx) else fileName
+        val ext = if (dotIdx > 0) fileName.substring(dotIdx) else ""
+        val suffix = suffixProvider()
+        var unique = File(dir, "${base}_$suffix$ext")
+        var counter = 1
+        while (unique.exists()) {
+            unique = File(dir, "${base}_${suffix}_$counter$ext")
+            counter++
+        }
+        return unique
+    }
+
     @Suppress("DEPRECATION")
     private fun saveImageLegacy(
         context: Context,
@@ -318,24 +388,32 @@ object MediaHelper {
         fileName: String,
         mimeType: String
     ): Uri {
+        val hasStoragePermission = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.WRITE_EXTERNAL_STORAGE
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!hasStoragePermission) {
+            throw SecurityException("Izin penyimpanan diperlukan untuk menyimpan gambar ke galeri pada Android 8/9.")
+        }
+
         val picturesRoot = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
         val targetDir = File(picturesRoot, "WartegPakSanam")
         if (!targetDir.exists() && !targetDir.mkdirs()) {
-            throw SecurityException("Izin penyimpanan diperlukan untuk menyimpan gambar ke galeri.")
+            throw SecurityException("Gagal membuat folder Pictures/WartegPakSanam untuk menyimpan gambar.")
         }
 
-        val targetFile = File(targetDir, fileName)
+        val targetFile = resolveUniqueTargetFile(targetDir, fileName)
         try {
             FileOutputStream(targetFile).use { stream ->
                 stream.write(bytes)
                 stream.flush()
             }
         } catch (se: SecurityException) {
-            throw SecurityException("Izin penyimpanan diperlukan untuk menyimpan gambar ke galeri.", se)
+            throw SecurityException("Izin penyimpanan diperlukan untuk menyimpan gambar ke galeri pada Android 8/9.", se)
         }
 
         val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+            put(MediaStore.Images.Media.DISPLAY_NAME, targetFile.name)
             put(MediaStore.Images.Media.MIME_TYPE, mimeType)
             put(MediaStore.Images.Media.DATA, targetFile.absolutePath)
         }

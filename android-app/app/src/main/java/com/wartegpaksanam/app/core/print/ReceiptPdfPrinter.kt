@@ -12,6 +12,7 @@ import android.print.PageRange
 import android.print.PrintAttributes
 import android.print.PrintDocumentAdapter
 import android.print.PrintManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -419,31 +420,47 @@ object ReceiptPdfPrinter {
      * Merender HTML secara offscreen dengan `WebView` pada Main thread dan memicu dialog cetak / simpan PDF Android `PrintManager`.
      */
     fun printHtmlDocument(context: Context, jobName: String, htmlContent: String) {
+        val activity = findActivity(context) ?: return
+        if (activity.isFinishing || activity.isDestroyed) return
+
         val runOnMain = Runnable {
-            val hostContext: Context = findActivity(context) ?: context
-            val printManager = hostContext.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return@Runnable
-            val webView = WebView(hostContext).apply {
+            if (activity.isFinishing || activity.isDestroyed) return@Runnable
+            val printManager = activity.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return@Runnable
+            val webView = WebView(activity).apply {
                 settings.javaScriptEnabled = false
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
             }
             activePrintWebViews.add(webView)
 
+            fun cleanupWebView(view: WebView) {
+                mainHandler.post {
+                    if (activePrintWebViews.remove(view)) {
+                        view.destroy()
+                    }
+                }
+            }
+
             webView.webViewClient = object : WebViewClient() {
                 private var printStarted = false
 
                 override fun onPageFinished(view: WebView?, url: String?) {
                     if (printStarted || view == null) return
+                    if (activity.isFinishing || activity.isDestroyed) {
+                        cleanupWebView(view)
+                        return
+                    }
                     printStarted = true
 
                     val delegateAdapter = view.createPrintDocumentAdapter(jobName)
                     val safeAdapter = CleanupPrintDocumentAdapter(delegateAdapter) {
-                        mainHandler.post {
-                            activePrintWebViews.remove(view)
-                            view.destroy()
-                        }
+                        cleanupWebView(view)
                     }
-                    printManager.print(jobName, safeAdapter, null)
+                    try {
+                        printManager.print(jobName, safeAdapter, null)
+                    } catch (_: Throwable) {
+                        cleanupWebView(view)
+                    }
                 }
 
                 override fun onReceivedError(
@@ -452,9 +469,18 @@ object ReceiptPdfPrinter {
                     error: WebResourceError?
                 ) {
                     if (request?.isForMainFrame == true && view != null && !printStarted) {
-                        activePrintWebViews.remove(view)
-                        view.destroy()
+                        cleanupWebView(view)
                     }
+                }
+
+                override fun onRenderProcessGone(
+                    view: WebView?,
+                    detail: RenderProcessGoneDetail?
+                ): Boolean {
+                    if (view != null) {
+                        cleanupWebView(view)
+                    }
+                    return true
                 }
             }
 

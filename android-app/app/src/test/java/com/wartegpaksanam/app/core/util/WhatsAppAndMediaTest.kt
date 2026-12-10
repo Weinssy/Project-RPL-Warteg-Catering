@@ -13,6 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
+import java.nio.file.Files
 
 class WhatsAppAndMediaTest {
 
@@ -262,5 +263,68 @@ class WhatsAppAndMediaTest {
         assertTrue(posHtml.contains("Pedas &lt;extra&gt;"))
         assertTrue(posHtml.contains("Nasi &lt;Orek&gt;"))
         assertTrue(posHtml.contains("Rp 14.000"))
+    }
+
+    @Test
+    fun `decideUploadAction memprioritaskan MIME hasil decode gambar dan menolak file rusak`() {
+        val pngOctet = MediaHelper.decideUploadAction(
+            fileSizeBytes = 512_000L,
+            maxBytes = WartegConstants.MAX_UPLOAD_BYTES,
+            decodedMime = "image/png",
+            decodedWidth = 800,
+            decodedHeight = 600,
+            resolverMime = "application/octet-stream"
+        )
+        assertEquals(MediaHelper.UploadPlan.KEEP_ORIGINAL, pngOctet.plan)
+        assertEquals("image/png", pngOctet.effectiveMime)
+
+        val corruptSpoofedJpeg = MediaHelper.decideUploadAction(
+            fileSizeBytes = 1024L,
+            maxBytes = WartegConstants.MAX_UPLOAD_BYTES,
+            decodedMime = null,
+            decodedWidth = -1,
+            decodedHeight = -1,
+            resolverMime = "image/jpeg"
+        )
+        assertEquals(MediaHelper.UploadPlan.REJECT_INVALID_IMAGE, corruptSpoofedJpeg.plan)
+
+        val heicSmall = MediaHelper.decideUploadAction(
+            fileSizeBytes = 900_000L,
+            maxBytes = WartegConstants.MAX_UPLOAD_BYTES,
+            decodedMime = "image/heic",
+            decodedWidth = 1200,
+            decodedHeight = 1600,
+            resolverMime = "image/heic"
+        )
+        assertEquals(MediaHelper.UploadPlan.COMPRESS_TO_JPEG, heicSmall.plan)
+
+        val oversizedJpeg = MediaHelper.decideUploadAction(
+            fileSizeBytes = 6L * 1024L * 1024L,
+            maxBytes = WartegConstants.MAX_UPLOAD_BYTES,
+            decodedMime = "image/jpeg",
+            decodedWidth = 4000,
+            decodedHeight = 3000,
+            resolverMime = "image/jpeg"
+        )
+        assertEquals(MediaHelper.UploadPlan.COMPRESS_TO_JPEG, oversizedJpeg.plan)
+    }
+
+    @Test
+    fun `resolveUniqueTargetFile menghindari penimpaan file yang sudah ada`() {
+        val tempDir = Files.createTempDirectory("warteg-media-test").toFile()
+        try {
+            val first = MediaHelper.resolveUniqueTargetFile(tempDir, "qris.png") { "1700000" }
+            assertEquals("qris.png", first.name)
+            first.writeText("v1")
+
+            val second = MediaHelper.resolveUniqueTargetFile(tempDir, "qris.png") { "1700000" }
+            assertEquals("qris_1700000.png", second.name)
+            second.writeText("v2")
+
+            val third = MediaHelper.resolveUniqueTargetFile(tempDir, "qris.png") { "1700000" }
+            assertEquals("qris_1700000_1.png", third.name)
+        } finally {
+            tempDir.deleteRecursively()
+        }
     }
 }
