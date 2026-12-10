@@ -1,20 +1,9 @@
 package com.wartegpaksanam.app.navigation
 
 import android.net.Uri
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -23,25 +12,28 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.wartegpaksanam.app.core.designsystem.NoticeBanner
-import com.wartegpaksanam.app.core.designsystem.StatusBadge
-import com.wartegpaksanam.app.core.designsystem.WartegCard
-import com.wartegpaksanam.app.core.designsystem.WartegColors
-import com.wartegpaksanam.app.core.designsystem.WartegPrimaryButton
-import com.wartegpaksanam.app.core.designsystem.WartegTone
-import com.wartegpaksanam.app.data.model.AdminUserDto
 import com.wartegpaksanam.app.di.AppContainer
 import com.wartegpaksanam.app.feature.admin.AdminCoreViewModelFactory
 import com.wartegpaksanam.app.feature.admin.AdminLoginScreen
 import com.wartegpaksanam.app.feature.admin.AdminLoginViewModel
-import com.wartegpaksanam.app.feature.admin.AdminShellScaffold
+import com.wartegpaksanam.app.feature.admin.AdminManageViewModelFactory
 import com.wartegpaksanam.app.feature.admin.AdminShellViewModel
+import com.wartegpaksanam.app.feature.admin.AkunScreen
+import com.wartegpaksanam.app.feature.admin.AkunViewModel
 import com.wartegpaksanam.app.feature.admin.DashboardScreen
 import com.wartegpaksanam.app.feature.admin.DashboardViewModel
+import com.wartegpaksanam.app.feature.admin.MenuHarianScreen
+import com.wartegpaksanam.app.feature.admin.MenuHarianViewModel
 import com.wartegpaksanam.app.feature.admin.PemesanScreen
 import com.wartegpaksanam.app.feature.admin.PemesanViewModel
+import com.wartegpaksanam.app.feature.admin.ProfilScreen
+import com.wartegpaksanam.app.feature.admin.ProfilViewModel
+import com.wartegpaksanam.app.feature.admin.QrisSettingsScreen
+import com.wartegpaksanam.app.feature.admin.QrisSettingsViewModel
 import com.wartegpaksanam.app.feature.admin.RekapScreen
 import com.wartegpaksanam.app.feature.admin.RekapViewModel
+import com.wartegpaksanam.app.feature.admin.TambahMenuScreen
+import com.wartegpaksanam.app.feature.admin.TambahMenuViewModel
 import com.wartegpaksanam.app.feature.admin.VerifikasiScreen
 import com.wartegpaksanam.app.feature.admin.VerifikasiViewModel
 import com.wartegpaksanam.app.feature.customer.CekStatusScreen
@@ -114,6 +106,9 @@ fun WartegNavGraph(
         adminRepository = container.adminRepository,
         posRepository = container.posRepository,
         preferences = container.preferences
+    )
+    val adminManageFactory = AdminManageViewModelFactory(
+        adminRepository = container.adminRepository
     )
     val adminShellViewModel: AdminShellViewModel = viewModel(factory = adminFactory)
     val currentAdmin by adminShellViewModel.currentAdmin.collectAsStateWithLifecycle()
@@ -380,11 +375,9 @@ fun WartegNavGraph(
         }
 
         composable(WartegRoutes.ADMIN_MENU_HARIAN) {
-            AdminFeaturePlaceholderScreen(
-                title = "Menu Harian",
-                subtitle = "Kelola stok & ketersediaan menu",
-                description = "Modul Menu Harian akan disambungkan pada Task 10.",
-                currentRoute = WartegRoutes.ADMIN_MENU_HARIAN,
+            val viewModel: MenuHarianViewModel = viewModel(factory = adminManageFactory)
+            MenuHarianScreen(
+                viewModel = viewModel,
                 currentAdmin = currentAdmin,
                 isLoggingOut = isLoggingOut,
                 onNavigateRoute = navigateAdminRoute,
@@ -394,11 +387,9 @@ fun WartegNavGraph(
         }
 
         composable(WartegRoutes.ADMIN_TAMBAH_MENU) {
-            AdminFeaturePlaceholderScreen(
-                title = "Tambah Menu",
-                subtitle = "Tambah menu katering & POS baru",
-                description = "Modul Tambah Menu akan disambungkan pada Task 10.",
-                currentRoute = WartegRoutes.ADMIN_TAMBAH_MENU,
+            val viewModel: TambahMenuViewModel = viewModel(factory = adminManageFactory)
+            TambahMenuScreen(
+                viewModel = viewModel,
                 currentAdmin = currentAdmin,
                 isLoggingOut = isLoggingOut,
                 onNavigateRoute = navigateAdminRoute,
@@ -408,14 +399,11 @@ fun WartegNavGraph(
         }
 
         composable(WartegRoutes.ADMIN_QRIS) {
-            AdminFeaturePlaceholderScreen(
-                title = "Pengaturan QRIS",
-                subtitle = "Konfigurasi merchant & gambar QRIS",
-                description = "Modul Pengaturan QRIS (khusus Owner) akan disambungkan pada Task 10.",
-                currentRoute = WartegRoutes.ADMIN_QRIS,
+            val viewModel: QrisSettingsViewModel = viewModel(factory = adminManageFactory)
+            QrisSettingsScreen(
+                viewModel = viewModel,
                 currentAdmin = currentAdmin,
                 isLoggingOut = isLoggingOut,
-                ownerOnly = true,
                 onNavigateRoute = navigateAdminRoute,
                 onBackToCustomer = backToCustomerMode,
                 onLogout = logoutAdmin
@@ -423,14 +411,11 @@ fun WartegNavGraph(
         }
 
         composable(WartegRoutes.ADMIN_AKUN) {
-            AdminFeaturePlaceholderScreen(
-                title = "Kelola Akun",
-                subtitle = "Manajemen akun admin & kasir",
-                description = "Modul Kelola Akun (khusus Owner) akan disambungkan pada Task 10.",
-                currentRoute = WartegRoutes.ADMIN_AKUN,
+            val viewModel: AkunViewModel = viewModel(factory = adminManageFactory)
+            AkunScreen(
+                viewModel = viewModel,
                 currentAdmin = currentAdmin,
                 isLoggingOut = isLoggingOut,
-                ownerOnly = true,
                 onNavigateRoute = navigateAdminRoute,
                 onBackToCustomer = backToCustomerMode,
                 onLogout = logoutAdmin
@@ -438,85 +423,14 @@ fun WartegNavGraph(
         }
 
         composable(WartegRoutes.ADMIN_PROFIL) {
-            AdminFeaturePlaceholderScreen(
-                title = "Profil Saya",
-                subtitle = "Informasi akun & ubah password",
-                description = "Modul Profil Admin akan disambungkan pada Task 10.",
-                currentRoute = WartegRoutes.ADMIN_PROFIL,
+            val viewModel: ProfilViewModel = viewModel(factory = adminManageFactory)
+            ProfilScreen(
+                viewModel = viewModel,
                 currentAdmin = currentAdmin,
                 isLoggingOut = isLoggingOut,
                 onNavigateRoute = navigateAdminRoute,
                 onBackToCustomer = backToCustomerMode,
                 onLogout = logoutAdmin
-            )
-        }
-    }
-}
-
-@Composable
-private fun AdminFeaturePlaceholderScreen(
-    title: String,
-    subtitle: String,
-    description: String,
-    currentRoute: String,
-    currentAdmin: AdminUserDto?,
-    isLoggingOut: Boolean,
-    ownerOnly: Boolean = false,
-    onNavigateRoute: (String) -> Unit,
-    onBackToCustomer: () -> Unit,
-    onLogout: () -> Unit
-) {
-    val isOwner = currentAdmin?.role?.equals("owner", ignoreCase = true) == true
-    val accessDenied = ownerOnly && currentAdmin != null && !isOwner
-
-    AdminShellScaffold(
-        title = title,
-        subtitle = subtitle,
-        currentRoute = currentRoute,
-        currentAdmin = currentAdmin,
-        isLoggingOut = isLoggingOut,
-        onNavigateRoute = onNavigateRoute,
-        onBackToCustomer = onBackToCustomer,
-        onLogout = onLogout
-    ) { innerPadding: PaddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            if (accessDenied) {
-                NoticeBanner(
-                    tone = WartegTone.BAD,
-                    title = "Akses Ditolak",
-                    message = "Fitur ini khusus untuk akun Owner."
-                )
-            } else {
-                WartegCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StatusBadge(
-                            label = if (ownerOnly) "Khusus Owner" else "Menunggu Integrasi",
-                            tone = WartegTone.NEUTRAL
-                        )
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = WartegColors.EspressoInk
-                        )
-                        Text(
-                            text = description,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = WartegColors.InkSoft
-                        )
-                    }
-                }
-            }
-
-            WartegPrimaryButton(
-                text = "Kembali ke Dashboard",
-                onClick = { onNavigateRoute(WartegRoutes.ADMIN_DASHBOARD) },
-                modifier = Modifier.fillMaxWidth()
             )
         }
     }
