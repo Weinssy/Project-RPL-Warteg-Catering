@@ -42,9 +42,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.LastBaseline
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -320,43 +324,120 @@ fun LeaderLine(
         fontFeatureSettings = "tnum",
         fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal
     )
-    Row(
+
+    Layout(
         modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Bottom
-    ) {
-        Text(
-            text = label,
-            style = baseStyle,
-            color = if (bold) WartegColors.EspressoInk else labelColor,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        Canvas(
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 8.dp, vertical = 5.dp)
-                .height(2.dp)
-        ) {
-            drawLine(
-                color = WartegColors.DashedRule,
-                start = Offset(0f, size.height / 2f),
-                end = Offset(size.width, size.height / 2f),
-                strokeWidth = 2.dp.toPx(),
-                cap = StrokeCap.Round,
-                pathEffect = PathEffect.dashPathEffect(
-                    floatArrayOf(1.dp.toPx(), 5.dp.toPx()),
-                    0f
-                )
+        content = {
+            Text(
+                text = label,
+                style = baseStyle,
+                color = if (bold) WartegColors.EspressoInk else labelColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Canvas(modifier = Modifier.height(2.dp)) {
+                if (size.width >= 4.dp.toPx()) {
+                    drawLine(
+                        color = WartegColors.DashedRule,
+                        start = Offset(0f, size.height / 2f),
+                        end = Offset(size.width, size.height / 2f),
+                        strokeWidth = 2.dp.toPx(),
+                        cap = StrokeCap.Round,
+                        pathEffect = PathEffect.dashPathEffect(
+                            floatArrayOf(1.dp.toPx(), 5.dp.toPx()),
+                            0f
+                        )
+                    )
+                }
+            }
+            Text(
+                text = value,
+                style = baseStyle.copy(
+                    fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.SemiBold
+                ),
+                color = valueColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
-        Text(
-            text = value,
-            style = baseStyle.copy(
-                fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.SemiBold
-            ),
-            color = valueColor,
-            maxLines = 1
+    ) { measurables, constraints ->
+        val looseConstraints = constraints.copy(minWidth = 0, minHeight = 0)
+        val valuePlaceable = measurables[2].measure(looseConstraints)
+
+        val dotSidePaddingPx = 8.dp.roundToPx()
+        val minDotsWidthPx = 8.dp.roundToPx()
+        val minGapPx = 12.dp.roundToPx()
+
+        val labelMaxWidth = if (constraints.hasBoundedWidth) {
+            maxOf(0, constraints.maxWidth - valuePlaceable.width - minGapPx)
+        } else {
+            Constraints.Infinity
+        }
+        val labelPlaceable = measurables[0].measure(
+            looseConstraints.copy(maxWidth = labelMaxWidth)
         )
+
+        val totalWidth = if (constraints.hasBoundedWidth) {
+            maxOf(constraints.minWidth, constraints.maxWidth)
+        } else {
+            maxOf(
+                constraints.minWidth,
+                labelPlaceable.width + minGapPx + valuePlaceable.width
+            )
+        }
+
+        val rawGap = totalWidth - labelPlaceable.width - valuePlaceable.width
+        val dotsWidth = rawGap - (dotSidePaddingPx * 2)
+        val showDots = dotsWidth >= minDotsWidthPx
+        val dotsPlaceable = measurables[1].measure(
+            Constraints.fixedWidth(if (showDots) dotsWidth else 0)
+        )
+
+        val labelBaseline = labelPlaceable[LastBaseline]
+        val valueBaseline = valuePlaceable[LastBaseline]
+        val hasBaselines =
+            labelBaseline != AlignmentLine.Unspecified && valueBaseline != AlignmentLine.Unspecified
+
+        val layoutHeight: Int
+        val labelY: Int
+        val valueY: Int
+        val dotsY: Int
+
+        if (hasBaselines) {
+            val baselineY = maxOf(labelBaseline, valueBaseline)
+            labelY = baselineY - labelBaseline
+            valueY = baselineY - valueBaseline
+            layoutHeight = maxOf(
+                constraints.minHeight,
+                maxOf(labelY + labelPlaceable.height, valueY + valuePlaceable.height)
+            )
+            dotsY = (baselineY - dotsPlaceable.height - 1.dp.roundToPx())
+                .coerceIn(0, maxOf(0, layoutHeight - dotsPlaceable.height))
+        } else {
+            layoutHeight = maxOf(
+                constraints.minHeight,
+                maxOf(labelPlaceable.height, valuePlaceable.height)
+            )
+            labelY = layoutHeight - labelPlaceable.height
+            valueY = layoutHeight - valuePlaceable.height
+            dotsY = maxOf(0, layoutHeight - dotsPlaceable.height - 3.dp.roundToPx())
+        }
+
+        layout(totalWidth, layoutHeight) {
+            if (labelPlaceable.width > 0) {
+                labelPlaceable.placeRelative(x = 0, y = labelY)
+            }
+            if (showDots) {
+                dotsPlaceable.placeRelative(
+                    x = labelPlaceable.width + dotSidePaddingPx,
+                    y = dotsY
+                )
+            }
+            valuePlaceable.placeRelative(
+                x = maxOf(0, totalWidth - valuePlaceable.width),
+                y = valueY
+            )
+        }
     }
 }
 
