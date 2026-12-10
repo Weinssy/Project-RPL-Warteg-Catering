@@ -30,6 +30,7 @@ import java.io.File
 import java.time.Clock
 import java.time.LocalDate
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicInteger
 
 data class CustomerCartLine(
     val menuId: Long,
@@ -303,7 +304,7 @@ data class KatalogUiState(
         }
 
     val sisaKuota: Int
-        get() = quota?.sisa ?: WartegConstants.KAPASITAS_HARIAN
+        get() = quota?.sisa ?: 0
 }
 
 class KatalogViewModel(
@@ -320,6 +321,7 @@ class KatalogViewModel(
     val uiState: StateFlow<KatalogUiState> = _uiState.asStateFlow()
 
     private val draftMutex = Mutex()
+    private val pendingDraftWrites = AtomicInteger(0)
     private var currentDraft = CartDraftState(
         tanggalAmbil = BusinessRules.minPickupDate(clock).toString(),
         jamAmbil = CustomerCartEngine.DEFAULT_PICKUP_TIME
@@ -331,13 +333,16 @@ class KatalogViewModel(
             val initialDraft = repository.cartDraftFlow.first()
             val effectiveDate = CustomerCartEngine.resolveEffectivePickupDate(initialDraft.tanggalAmbil, clock)
             val effectiveTime = CustomerCartEngine.resolveEffectivePickupTime(initialDraft.jamAmbil)
-            currentDraft = initialDraft.copy(tanggalAmbil = effectiveDate, jamAmbil = effectiveTime)
+            val hydrated = draftMutex.withLock {
+                currentDraft = initialDraft.copy(tanggalAmbil = effectiveDate, jamAmbil = effectiveTime)
+                currentDraft
+            }
 
             _uiState.update { state ->
-                val lines = CustomerCartEngine.buildCartLines(currentDraft.quantities, state.menus)
+                val lines = CustomerCartEngine.buildCartLines(hydrated.quantities, state.menus)
                 state.copy(
                     tanggalAmbil = effectiveDate,
-                    quantities = currentDraft.quantities,
+                    quantities = hydrated.quantities,
                     cartLines = lines,
                     pricing = CustomerCartEngine.calculatePricing(lines)
                 )
@@ -346,17 +351,23 @@ class KatalogViewModel(
             loadCatalog(effectiveDate)
 
             repository.cartDraftFlow.collect { draft ->
+                if (pendingDraftWrites.get() > 0) return@collect
                 val date = CustomerCartEngine.resolveEffectivePickupDate(draft.tanggalAmbil, clock)
                 val time = CustomerCartEngine.resolveEffectivePickupTime(draft.jamAmbil)
-                currentDraft = draft.copy(tanggalAmbil = date, jamAmbil = time)
+                val syncedDraft = draftMutex.withLock {
+                    if (pendingDraftWrites.get() > 0) return@collect
+                    currentDraft = draft.copy(tanggalAmbil = date, jamAmbil = time)
+                    currentDraft
+                }
                 val dateChanged = _uiState.value.tanggalAmbil != date
                 _uiState.update { state ->
-                    val lines = CustomerCartEngine.buildCartLines(currentDraft.quantities, state.menus)
+                    val lines = CustomerCartEngine.buildCartLines(syncedDraft.quantities, state.menus)
                     state.copy(
                         tanggalAmbil = date,
-                        quantities = currentDraft.quantities,
+                        quantities = syncedDraft.quantities,
                         cartLines = lines,
-                        pricing = CustomerCartEngine.calculatePricing(lines)
+                        pricing = CustomerCartEngine.calculatePricing(lines),
+                        quota = if (dateChanged) null else state.quota
                     )
                 }
                 if (dateChanged) {
@@ -373,16 +384,25 @@ class KatalogViewModel(
         )
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null, tanggalAmbil = targetDate) }
+            _uiState.update { state ->
+                val keepQuota = state.quota?.takeIf { it.tanggal == targetDate }
+                state.copy(
+                    isLoading = true,
+                    errorMessage = null,
+                    tanggalAmbil = targetDate,
+                    quota = keepQuota
+                )
+            }
             when (val result = repository.getCatalog(targetDate)) {
                 is ApiResult.Success -> {
                     val data = result.data
+                    val baseQuantities = draftMutex.withLock { currentDraft.quantities }
                     val sync = CustomerCartEngine.syncQuantitiesWithCatalog(
-                        quantities = currentDraft.quantities,
+                        quantities = baseQuantities,
                         menus = data.menus
                     )
-                    if (sync.updatedQuantities != currentDraft.quantities) {
-                        persistDraft(currentDraft.copy(quantities = sync.updatedQuantities))
+                    if (sync.updatedQuantities != baseQuantities) {
+                        persistDraft { it.copy(quantities = sync.updatedQuantities) }
                     }
                     val lines = CustomerCartEngine.buildCartLines(sync.updatedQuantities, data.menus)
                     val syncNotice = sync.adjustedMessages.firstOrNull()
@@ -403,6 +423,7 @@ class KatalogViewModel(
                 is ApiResult.Error -> {
                     _uiState.update {
                         it.copy(
+                            quota = null,
                             isLoading = false,
                             errorMessage = result.message
                         )
@@ -419,9 +440,8 @@ class KatalogViewModel(
             return
         }
         if (isoDate == _uiState.value.tanggalAmbil && _uiState.value.quota != null) return
-        viewModelScope.launch {
-            persistDraft(currentDraft.copy(tanggalAmbil = isoDate))
-        }
+        _uiState.update { it.copy(tanggalAmbil = isoDate, quota = null, errorMessage = null) }
+        launchPersistDraft { it.copy(tanggalAmbil = isoDate) }
         loadCatalog(isoDate)
     }
 
@@ -461,19 +481,30 @@ class KatalogViewModel(
                 feedbackMessage = result.noticeMessage ?: it.feedbackMessage
             )
         }
-        viewModelScope.launch {
-            persistDraft(currentDraft.copy(quantities = result.updatedQuantities))
-        }
+        launchPersistDraft { it.copy(quantities = result.updatedQuantities) }
     }
 
     fun clearFeedback() {
         _uiState.update { it.copy(feedbackMessage = null) }
     }
 
-    private suspend fun persistDraft(draft: CartDraftState) {
-        draftMutex.withLock {
-            currentDraft = draft
-            repository.saveCartDraft(draft)
+    private fun launchPersistDraft(transform: (CartDraftState) -> CartDraftState) {
+        pendingDraftWrites.incrementAndGet()
+        viewModelScope.launch {
+            try {
+                persistDraft(transform)
+            } finally {
+                pendingDraftWrites.decrementAndGet()
+            }
+        }
+    }
+
+    private suspend fun persistDraft(transform: (CartDraftState) -> CartDraftState): CartDraftState {
+        return draftMutex.withLock {
+            val next = transform(currentDraft)
+            currentDraft = next
+            repository.saveCartDraft(next)
+            next
         }
     }
 }
@@ -490,6 +521,7 @@ data class CheckoutUiState(
     val quantities: Map<Long, Int> = emptyMap(),
     val cartLines: List<CustomerCartLine> = emptyList(),
     val pricing: PricingSummary = BusinessRules.calculateOrderPricing(emptyList()),
+    val hasLoadedCatalog: Boolean = false,
     val isLoadingCatalog: Boolean = true,
     val isSubmitting: Boolean = false,
     val namaError: String? = null,
@@ -501,7 +533,7 @@ data class CheckoutUiState(
     val feedbackMessage: String? = null
 ) {
     val sisaKuota: Int
-        get() = quota?.sisa ?: WartegConstants.KAPASITAS_HARIAN
+        get() = quota?.sisa ?: 0
 }
 
 class CheckoutViewModel(
@@ -518,10 +550,12 @@ class CheckoutViewModel(
     val uiState: StateFlow<CheckoutUiState> = _uiState.asStateFlow()
 
     private val draftMutex = Mutex()
+    private val pendingDraftWrites = AtomicInteger(0)
     private var currentDraft = CartDraftState(
         tanggalAmbil = BusinessRules.minPickupDate(clock).toString(),
         jamAmbil = CustomerCartEngine.DEFAULT_PICKUP_TIME
     )
+    private var initialFieldsHydrated = false
     private var catalogJob: Job? = null
 
     init {
@@ -529,17 +563,21 @@ class CheckoutViewModel(
             val initialDraft = repository.cartDraftFlow.first()
             val effectiveDate = CustomerCartEngine.resolveEffectivePickupDate(initialDraft.tanggalAmbil, clock)
             val effectiveTime = CustomerCartEngine.resolveEffectivePickupTime(initialDraft.jamAmbil)
-            currentDraft = initialDraft.copy(tanggalAmbil = effectiveDate, jamAmbil = effectiveTime)
+            val hydrated = draftMutex.withLock {
+                currentDraft = initialDraft.copy(tanggalAmbil = effectiveDate, jamAmbil = effectiveTime)
+                initialFieldsHydrated = true
+                currentDraft
+            }
 
             _uiState.update { state ->
-                val lines = CustomerCartEngine.buildCartLines(currentDraft.quantities, state.menus)
+                val lines = CustomerCartEngine.buildCartLines(hydrated.quantities, state.menus)
                 state.copy(
                     tanggalAmbil = effectiveDate,
                     jamAmbil = effectiveTime,
-                    namaPelanggan = currentDraft.namaPelanggan,
-                    noWa = currentDraft.noWa,
-                    catatan = currentDraft.catatan,
-                    quantities = currentDraft.quantities,
+                    namaPelanggan = hydrated.namaPelanggan,
+                    noWa = hydrated.noWa,
+                    catatan = hydrated.catatan,
+                    quantities = hydrated.quantities,
                     cartLines = lines,
                     pricing = CustomerCartEngine.calculatePricing(lines)
                 )
@@ -548,21 +586,43 @@ class CheckoutViewModel(
             refreshCatalogForDate(effectiveDate)
 
             repository.cartDraftFlow.collect { draft ->
+                if (pendingDraftWrites.get() > 0) return@collect
+                val wasExplicitlyCleared = draft == CartDraftState()
                 val date = CustomerCartEngine.resolveEffectivePickupDate(draft.tanggalAmbil, clock)
                 val time = CustomerCartEngine.resolveEffectivePickupTime(draft.jamAmbil)
-                currentDraft = draft.copy(tanggalAmbil = date, jamAmbil = time)
+                val syncedDraft = draftMutex.withLock {
+                    if (pendingDraftWrites.get() > 0) return@collect
+                    // Jangan menimpa isian teks aktif (nama/WA/catatan) dari echo DataStore setelah hidrasi awal.
+                    currentDraft = if (wasExplicitlyCleared || !initialFieldsHydrated) {
+                        draft.copy(tanggalAmbil = date, jamAmbil = time)
+                    } else {
+                        currentDraft.copy(
+                            quantities = draft.quantities,
+                            tanggalAmbil = date,
+                            jamAmbil = time
+                        )
+                    }
+                    initialFieldsHydrated = true
+                    currentDraft
+                }
+                val dateChanged = _uiState.value.tanggalAmbil != date
                 _uiState.update { state ->
-                    val lines = CustomerCartEngine.buildCartLines(currentDraft.quantities, state.menus)
+                    val lines = CustomerCartEngine.buildCartLines(syncedDraft.quantities, state.menus)
                     state.copy(
                         tanggalAmbil = date,
                         jamAmbil = time,
-                        namaPelanggan = currentDraft.namaPelanggan,
-                        noWa = currentDraft.noWa,
-                        catatan = currentDraft.catatan,
-                        quantities = currentDraft.quantities,
+                        namaPelanggan = if (wasExplicitlyCleared) "" else state.namaPelanggan,
+                        noWa = if (wasExplicitlyCleared) "" else state.noWa,
+                        catatan = if (wasExplicitlyCleared) "" else state.catatan,
+                        quantities = syncedDraft.quantities,
                         cartLines = lines,
-                        pricing = CustomerCartEngine.calculatePricing(lines)
+                        pricing = CustomerCartEngine.calculatePricing(lines),
+                        quota = if (dateChanged) null else state.quota,
+                        hasLoadedCatalog = if (dateChanged) false else state.hasLoadedCatalog
                     )
+                }
+                if (dateChanged) {
+                    refreshCatalogForDate(date)
                 }
             }
         }
@@ -575,16 +635,26 @@ class CheckoutViewModel(
         )
         catalogJob?.cancel()
         catalogJob = viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingCatalog = true, submitError = null) }
+            _uiState.update {
+                it.copy(
+                    tanggalAmbil = targetDate,
+                    quota = null,
+                    hasLoadedCatalog = false,
+                    isLoadingCatalog = true,
+                    quotaError = null,
+                    submitError = null
+                )
+            }
             when (val result = repository.getCatalog(targetDate)) {
                 is ApiResult.Success -> {
                     val data = result.data
+                    val baseQuantities = draftMutex.withLock { currentDraft.quantities }
                     val sync = CustomerCartEngine.syncQuantitiesWithCatalog(
-                        quantities = currentDraft.quantities,
+                        quantities = baseQuantities,
                         menus = data.menus
                     )
-                    if (sync.updatedQuantities != currentDraft.quantities) {
-                        persistDraft(currentDraft.copy(quantities = sync.updatedQuantities))
+                    if (sync.updatedQuantities != baseQuantities) {
+                        persistDraft { it.copy(quantities = sync.updatedQuantities) }
                     }
                     val lines = CustomerCartEngine.buildCartLines(sync.updatedQuantities, data.menus)
                     val pricing = CustomerCartEngine.calculatePricing(lines)
@@ -600,6 +670,7 @@ class CheckoutViewModel(
                             quantities = sync.updatedQuantities,
                             cartLines = lines,
                             pricing = pricing,
+                            hasLoadedCatalog = true,
                             isLoadingCatalog = false,
                             quotaError = quotaCheck?.takeIf { !it.valid }?.message,
                             feedbackMessage = sync.adjustedMessages.firstOrNull() ?: state.feedbackMessage
@@ -609,6 +680,8 @@ class CheckoutViewModel(
                 is ApiResult.Error -> {
                     _uiState.update {
                         it.copy(
+                            quota = null,
+                            hasLoadedCatalog = false,
                             isLoadingCatalog = false,
                             submitError = result.message
                         )
@@ -620,23 +693,17 @@ class CheckoutViewModel(
 
     fun onNamaChange(value: String) {
         _uiState.update { it.copy(namaPelanggan = value, namaError = null, submitError = null) }
-        viewModelScope.launch {
-            persistDraft(currentDraft.copy(namaPelanggan = value))
-        }
+        launchPersistDraft { it.copy(namaPelanggan = value) }
     }
 
     fun onNoWaChange(value: String) {
         _uiState.update { it.copy(noWa = value, waError = null, submitError = null) }
-        viewModelScope.launch {
-            persistDraft(currentDraft.copy(noWa = value))
-        }
+        launchPersistDraft { it.copy(noWa = value) }
     }
 
     fun onCatatanChange(value: String) {
         _uiState.update { it.copy(catatan = value, submitError = null) }
-        viewModelScope.launch {
-            persistDraft(currentDraft.copy(catatan = value))
-        }
+        launchPersistDraft { it.copy(catatan = value) }
     }
 
     fun onDateSelected(isoDate: String) {
@@ -645,10 +712,17 @@ class CheckoutViewModel(
             _uiState.update { it.copy(dateError = check.message) }
             return
         }
-        _uiState.update { it.copy(tanggalAmbil = isoDate, dateError = null, submitError = null) }
-        viewModelScope.launch {
-            persistDraft(currentDraft.copy(tanggalAmbil = isoDate))
+        _uiState.update {
+            it.copy(
+                tanggalAmbil = isoDate,
+                quota = null,
+                hasLoadedCatalog = false,
+                dateError = null,
+                quotaError = null,
+                submitError = null
+            )
         }
+        launchPersistDraft { it.copy(tanggalAmbil = isoDate) }
         refreshCatalogForDate(isoDate)
     }
 
@@ -658,10 +732,9 @@ class CheckoutViewModel(
             _uiState.update { it.copy(timeError = check.message) }
             return
         }
-        _uiState.update { it.copy(jamAmbil = jam.take(5), timeError = null, submitError = null) }
-        viewModelScope.launch {
-            persistDraft(currentDraft.copy(jamAmbil = jam.take(5)))
-        }
+        val cleanTime = jam.take(5)
+        _uiState.update { it.copy(jamAmbil = cleanTime, timeError = null, submitError = null) }
+        launchPersistDraft { it.copy(jamAmbil = cleanTime) }
     }
 
     fun incrementItem(menuId: Long) {
@@ -704,14 +777,20 @@ class CheckoutViewModel(
                 feedbackMessage = result.noticeMessage ?: it.feedbackMessage
             )
         }
-        viewModelScope.launch {
-            persistDraft(currentDraft.copy(quantities = result.updatedQuantities))
-        }
+        launchPersistDraft { it.copy(quantities = result.updatedQuantities) }
     }
 
     fun submitOrder(onSuccess: (kode: String, token: String) -> Unit) {
         val state = _uiState.value
         if (state.isSubmitting) return
+
+        val activeQuota = state.quota
+        if (!state.hasLoadedCatalog || activeQuota == null) {
+            _uiState.update {
+                it.copy(submitError = "Kuota tanggal pengambilan belum termuat. Silakan muat ulang terlebih dahulu.")
+            }
+            return
+        }
 
         if (state.cartLines.isEmpty()) {
             _uiState.update { it.copy(submitError = "Keranjang masih kosong. Pilih menu terlebih dahulu.") }
@@ -724,7 +803,7 @@ class CheckoutViewModel(
         val timeCheck = BusinessRules.validatePickupTime(state.jamAmbil)
         val quotaCheck = BusinessRules.validateOrderQuantityAndQuota(
             requestedBox = state.pricing.totalBox,
-            kuotaTerpakai = state.quota?.terpakai ?: 0
+            kuotaTerpakai = activeQuota.terpakai
         )
 
         if (!nameCheck.valid || !waCheck.valid || !dateCheck.valid || !timeCheck.valid || !quotaCheck.valid) {
@@ -799,10 +878,23 @@ class CheckoutViewModel(
         _uiState.update { it.copy(feedbackMessage = null) }
     }
 
-    private suspend fun persistDraft(draft: CartDraftState) {
-        draftMutex.withLock {
-            currentDraft = draft
-            repository.saveCartDraft(draft)
+    private fun launchPersistDraft(transform: (CartDraftState) -> CartDraftState) {
+        pendingDraftWrites.incrementAndGet()
+        viewModelScope.launch {
+            try {
+                persistDraft(transform)
+            } finally {
+                pendingDraftWrites.decrementAndGet()
+            }
+        }
+    }
+
+    private suspend fun persistDraft(transform: (CartDraftState) -> CartDraftState): CartDraftState {
+        return draftMutex.withLock {
+            val next = transform(currentDraft)
+            currentDraft = next
+            repository.saveCartDraft(next)
+            next
         }
     }
 }
@@ -1049,15 +1141,16 @@ class CekStatusViewModel(
 class CustomerViewModelFactory(
     private val repository: CustomerRepository,
     private val kode: String = "",
-    private val token: String = ""
+    private val token: String = "",
+    private val clock: Clock = Clock.system(WartegConstants.JAKARTA_ZONE)
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         return when {
             modelClass.isAssignableFrom(KatalogViewModel::class.java) ->
-                KatalogViewModel(repository) as T
+                KatalogViewModel(repository, clock) as T
             modelClass.isAssignableFrom(CheckoutViewModel::class.java) ->
-                CheckoutViewModel(repository) as T
+                CheckoutViewModel(repository, clock) as T
             modelClass.isAssignableFrom(PembayaranViewModel::class.java) ->
                 PembayaranViewModel(repository, kode, token) as T
             modelClass.isAssignableFrom(InvoiceViewModel::class.java) ->

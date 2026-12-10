@@ -60,6 +60,7 @@ import com.wartegpaksanam.app.core.designsystem.WartegCard
 import com.wartegpaksanam.app.core.designsystem.WartegColors
 import com.wartegpaksanam.app.core.designsystem.WartegDimens
 import com.wartegpaksanam.app.core.designsystem.WartegPrimaryButton
+import com.wartegpaksanam.app.core.designsystem.WartegSecondaryButton
 import com.wartegpaksanam.app.core.designsystem.WartegTone
 import com.wartegpaksanam.app.core.util.Formatters
 import com.wartegpaksanam.app.core.util.WartegConstants
@@ -115,7 +116,10 @@ fun CheckoutScreen(
                             text = "Buat Pesanan & Bayar QRIS",
                             onClick = { viewModel.submitOrder(onOrderCreated) },
                             loading = state.isSubmitting,
-                            enabled = !state.isSubmitting && !state.isLoadingCatalog,
+                            enabled = !state.isSubmitting &&
+                                !state.isLoadingCatalog &&
+                                state.hasLoadedCatalog &&
+                                state.quota != null,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -143,11 +147,32 @@ fun CheckoutScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.Center
             ) {
-                EmptyStateView(
-                    message = "Keranjang katering masih kosong. Silakan pilih paket nasi box minimal 10 box di katalog.",
-                    actionLabel = "Kembali ke Katalog",
-                    onAction = onNavigateBack
-                )
+                if (!state.submitError.isNullOrBlank() || (!state.hasLoadedCatalog && state.quantities.isNotEmpty())) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        NoticeBanner(
+                            tone = WartegTone.BAD,
+                            title = "Gagal Memuat Keranjang & Kuota",
+                            message = state.submitError
+                                ?: "Katalog dan kuota untuk tanggal pengambilan belum termuat."
+                        )
+                        WartegPrimaryButton(
+                            text = "Muat Ulang",
+                            onClick = { viewModel.refreshCatalogForDate(state.tanggalAmbil) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        WartegSecondaryButton(
+                            text = "Kembali ke Katalog",
+                            onClick = onNavigateBack,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                } else {
+                    EmptyStateView(
+                        message = "Keranjang katering masih kosong. Silakan pilih paket nasi box minimal 10 box di katalog.",
+                        actionLabel = "Kembali ke Katalog",
+                        onAction = onNavigateBack
+                    )
+                }
             }
             return@Scaffold
         }
@@ -171,11 +196,20 @@ fun CheckoutScreen(
 
             if (!state.submitError.isNullOrBlank()) {
                 item {
-                    NoticeBanner(
-                        tone = WartegTone.BAD,
-                        title = "Tidak Dapat Melanjutkan",
-                        message = state.submitError!!
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        NoticeBanner(
+                            tone = WartegTone.BAD,
+                            title = "Tidak Dapat Melanjutkan",
+                            message = state.submitError!!
+                        )
+                        if (!state.hasLoadedCatalog || state.quota == null) {
+                            WartegSecondaryButton(
+                                text = "Muat Ulang Kuota",
+                                onClick = { viewModel.refreshCatalogForDate(state.tanggalAmbil) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
                 }
             }
 
@@ -380,16 +414,21 @@ fun CheckoutScreen(
                                             1.dp,
                                             if (selected) WartegColors.TerracottaAccent else WartegColors.RuleBorder
                                         ),
-                                        modifier = Modifier.defaultMinSize(minHeight = 42.dp)
-                                    ) {
-                                        Text(
-                                            text = "$jam WIB",
-                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                            ),
-                                            color = if (selected) Color.White else WartegColors.EspressoInk,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                                        modifier = Modifier.defaultMinSize(
+                                            minWidth = WartegDimens.MinTouchTarget,
+                                            minHeight = WartegDimens.MinTouchTarget
                                         )
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(
+                                                text = "$jam WIB",
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                                ),
+                                                color = if (selected) Color.White else WartegColors.EspressoInk,
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }

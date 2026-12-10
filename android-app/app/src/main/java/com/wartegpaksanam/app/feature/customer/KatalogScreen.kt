@@ -376,15 +376,22 @@ internal fun QuantityInputDialog(
                             shape = RoundedCornerShape(WartegDimens.ControlRadius),
                             color = WartegColors.SandSurface,
                             border = BorderStroke(1.dp, WartegColors.RuleBorder),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(
+                                    minWidth = WartegDimens.MinTouchTarget,
+                                    minHeight = WartegDimens.MinTouchTarget
+                                )
                         ) {
-                            Text(
-                                text = "$preset",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = WartegColors.EspressoInk,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(vertical = 10.dp)
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = "$preset",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = WartegColors.EspressoInk,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -557,7 +564,10 @@ fun KatalogScreen(
                                     borderColor = WartegColors.RuleBorder,
                                     selectedBorderColor = WartegColors.TerracottaAccent
                                 ),
-                                modifier = Modifier.defaultMinSize(minHeight = 40.dp)
+                                modifier = Modifier.defaultMinSize(
+                                    minWidth = WartegDimens.MinTouchTarget,
+                                    minHeight = WartegDimens.MinTouchTarget
+                                )
                             )
                         }
                     }
@@ -599,10 +609,18 @@ fun KatalogScreen(
             } else {
                 if (!state.errorMessage.isNullOrBlank()) {
                     item {
-                        NoticeBanner(
-                            tone = WartegTone.WARN,
-                            message = state.errorMessage!!
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            NoticeBanner(
+                                tone = WartegTone.BAD,
+                                title = "Gagal Memuat Kuota Tanggal Ini",
+                                message = state.errorMessage!!
+                            )
+                            WartegPrimaryButton(
+                                text = "Muat Ulang Kuota & Menu",
+                                onClick = { viewModel.loadCatalog(state.tanggalAmbil) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
                 }
 
@@ -687,7 +705,10 @@ private fun PickupDateCard(
                     shape = RoundedCornerShape(WartegDimens.ControlRadius),
                     color = WartegColors.SandSurface,
                     border = BorderStroke(1.dp, WartegColors.RuleBorder),
-                    modifier = Modifier.defaultMinSize(minHeight = WartegDimens.MinTouchTarget)
+                    modifier = Modifier.defaultMinSize(
+                        minWidth = WartegDimens.MinTouchTarget,
+                        minHeight = WartegDimens.MinTouchTarget
+                    )
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -720,16 +741,22 @@ private fun PickupDateCard(
                         border = BorderStroke(
                             1.dp,
                             if (selected) WartegColors.TerracottaAccent else WartegColors.RuleBorder
+                        ),
+                        modifier = Modifier.defaultMinSize(
+                            minWidth = WartegDimens.MinTouchTarget,
+                            minHeight = WartegDimens.MinTouchTarget
                         )
                     ) {
-                        Text(
-                            text = date.format(chipFormatter),
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                            ),
-                            color = if (selected) Color.White else WartegColors.EspressoInk,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = date.format(chipFormatter),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                ),
+                                color = if (selected) Color.White else WartegColors.EspressoInk,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -744,9 +771,14 @@ private fun DailyQuotaBanner(
 ) {
     val kapasitas = quota?.kapasitas ?: WartegConstants.KAPASITAS_HARIAN
     val terpakai = quota?.terpakai ?: 0
-    val sisa = quota?.sisa ?: maxOf(0, kapasitas - terpakai)
-    val usedFraction = ((terpakai.toFloat() / kapasitas.coerceAtLeast(1).toFloat())).coerceIn(0f, 1f)
+    val sisa = quota?.sisa ?: 0
+    val usedFraction = if (quota == null) {
+        0f
+    } else {
+        (terpakai.toFloat() / kapasitas.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+    }
     val tone = when {
+        quota == null -> WartegTone.NEUTRAL
         sisa <= 0 -> WartegTone.BAD
         sisa < WartegConstants.MINIMAL_BOX -> WartegTone.WARN
         else -> WartegTone.OK
@@ -754,6 +786,7 @@ private fun DailyQuotaBanner(
     val progressColor = when (tone) {
         WartegTone.BAD -> WartegColors.BadRed
         WartegTone.WARN -> WartegColors.WarnAmber
+        WartegTone.NEUTRAL -> WartegColors.EdgeMuted
         else -> WartegColors.OkGreen
     }
 
@@ -770,7 +803,7 @@ private fun DailyQuotaBanner(
                     color = WartegColors.EspressoInk
                 )
                 StatusBadge(
-                    label = "Sisa $sisa / $kapasitas box",
+                    label = if (quota == null) "Kuota belum termuat" else "Sisa $sisa / $kapasitas box",
                     tone = tone
                 )
             }
@@ -784,10 +817,13 @@ private fun DailyQuotaBanner(
                     .clip(RoundedCornerShape(4.dp))
             )
             Text(
-                text = if (selectedBoxInCart > 0) {
-                    "Terpesan hari ini: $terpakai box • Di keranjang Anda: $selectedBoxInCart box (min. ${WartegConstants.MINIMAL_BOX} box)"
-                } else {
-                    "Minimal pemesanan ${WartegConstants.MINIMAL_BOX} box utama per transaksi. Lauk & sayur tambahan tidak mengurangi kuota box."
+                text = when {
+                    quota == null ->
+                        "Memuat atau menunggu konfirmasi kuota dapur untuk tanggal yang dipilih."
+                    selectedBoxInCart > 0 ->
+                        "Terpesan hari ini: $terpakai box • Di keranjang Anda: $selectedBoxInCart box (min. ${WartegConstants.MINIMAL_BOX} box)"
+                    else ->
+                        "Minimal pemesanan ${WartegConstants.MINIMAL_BOX} box utama per transaksi. Lauk & sayur tambahan tidak mengurangi kuota box."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = WartegColors.InkSoft
@@ -997,7 +1033,10 @@ private fun CatalogQuantityControl(
             color = WartegColors.CreamBackground,
             border = BorderStroke(1.dp, WartegColors.RuleBorder),
             modifier = Modifier
-                .defaultMinSize(minWidth = 44.dp, minHeight = WartegDimens.MinTouchTarget)
+                .defaultMinSize(
+                    minWidth = WartegDimens.MinTouchTarget,
+                    minHeight = WartegDimens.MinTouchTarget
+                )
                 .clip(controlShape)
                 .clickable(enabled = enabledInput, onClick = onOpenInput)
         ) {
