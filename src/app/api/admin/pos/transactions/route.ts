@@ -16,6 +16,8 @@ import type {
 
 export const dynamic = "force-dynamic";
 
+const PG_INT_MAX = 2_147_483_647;
+
 const CreatePosTransactionSchema = z.object({
   tipe_pesanan: z.enum(["dine_in", "bungkus"]),
   metode_bayar: z.enum(["tunai", "qris"]),
@@ -23,6 +25,7 @@ const CreatePosTransactionSchema = z.object({
     .number()
     .int()
     .min(0, "Uang diterima tidak boleh negatif.")
+    .max(PG_INT_MAX, "Uang diterima melebihi batas maksimum.")
     .nullable()
     .optional()
     .transform((v) => v ?? 0),
@@ -36,8 +39,16 @@ const CreatePosTransactionSchema = z.object({
   items: z
     .array(
       z.object({
-        menu_id: z.number().int().positive("ID menu tidak valid."),
-        jumlah: z.number().int().positive("Jumlah item minimal 1."),
+        menu_id: z
+          .number()
+          .int()
+          .positive("ID menu tidak valid.")
+          .max(PG_INT_MAX, "ID menu melebihi batas maksimum."),
+        jumlah: z
+          .number()
+          .int()
+          .positive("Jumlah item minimal 1.")
+          .max(PG_INT_MAX, "Jumlah item melebihi batas maksimum."),
       })
     )
     .min(1, "Pilih minimal satu item menu POS."),

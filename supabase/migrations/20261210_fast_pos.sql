@@ -7,7 +7,7 @@
 CREATE TABLE IF NOT EXISTS public.transaksi_pos (
     id BIGSERIAL PRIMARY KEY,
     kode_struk TEXT NOT NULL UNIQUE,
-    admin_id BIGINT NOT NULL REFERENCES public.admin(id),
+    admin_id BIGINT REFERENCES public.admin(id) ON DELETE SET NULL,
     tipe_pesanan TEXT NOT NULL CHECK (tipe_pesanan IN ('dine_in', 'bungkus')),
     metode_bayar TEXT NOT NULL CHECK (metode_bayar IN ('tunai', 'qris')),
     total_item INTEGER NOT NULL CHECK (total_item > 0),
@@ -17,6 +17,11 @@ CREATE TABLE IF NOT EXISTS public.transaksi_pos (
     catatan TEXT,
     dibuat_pada TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE public.transaksi_pos ALTER COLUMN admin_id DROP NOT NULL;
+ALTER TABLE public.transaksi_pos DROP CONSTRAINT IF EXISTS transaksi_pos_admin_id_fkey;
+ALTER TABLE public.transaksi_pos
+    ADD CONSTRAINT transaksi_pos_admin_id_fkey
+    FOREIGN KEY (admin_id) REFERENCES public.admin(id) ON DELETE SET NULL;
 
 CREATE INDEX IF NOT EXISTS idx_transaksi_pos_dibuat_pada
     ON public.transaksi_pos (dibuat_pada DESC);
@@ -91,6 +96,9 @@ DECLARE
     v_item RECORD;
     v_menu public.menu%ROWTYPE;
     v_mh_tersedia BOOLEAN;
+    v_total_item_big BIGINT := 0;
+    v_total_harga_big BIGINT := 0;
+    v_line_subtotal_big BIGINT := 0;
     v_total_item INTEGER := 0;
     v_total_harga INTEGER := 0;
     v_uang_diterima INTEGER := 0;
@@ -126,9 +134,19 @@ BEGIN
         FROM jsonb_array_elements(p_items) AS elem
         WHERE jsonb_typeof(elem) <> 'object'
            OR NULLIF(trim(COALESCE(elem->>'menu_id', '')), '') IS NULL
-           OR NOT ((elem->>'menu_id') ~ '^\d+$')
-           OR NOT ((elem->>'jumlah') ~ '^-?\d+$')
-           OR (elem->>'jumlah')::INTEGER <= 0
+           OR NULLIF(trim(COALESCE(elem->>'jumlah', '')), '') IS NULL
+           OR NOT ((elem->>'menu_id') ~ '^\d{1,18}$')
+           OR NOT ((elem->>'jumlah') ~ '^\d{1,10}$')
+           OR CASE
+                  WHEN (elem->>'menu_id') ~ '^\d{1,18}$'
+                  THEN (elem->>'menu_id')::BIGINT NOT BETWEEN 1 AND 2147483647
+                  ELSE TRUE
+              END
+           OR CASE
+                  WHEN (elem->>'jumlah') ~ '^\d{1,10}$'
+                  THEN (elem->>'jumlah')::BIGINT NOT BETWEEN 1 AND 2147483647
+                  ELSE TRUE
+              END
     ) THEN
         RETURN jsonb_build_object('ok', false, 'pesan', 'Format item menu POS tidak valid.');
     END IF;
@@ -137,11 +155,15 @@ BEGIN
     --    Catatan: Fast POS sengaja mengabaikan sisa_stok_hari_ini, pesanan, dan kuota_harian katering.
     FOR v_item IN
         SELECT (elem->>'menu_id')::BIGINT AS menu_id,
-               SUM((elem->>'jumlah')::INTEGER)::INTEGER AS jumlah
+               SUM((elem->>'jumlah')::BIGINT)::BIGINT AS jumlah
         FROM jsonb_array_elements(p_items) AS elem
         GROUP BY (elem->>'menu_id')::BIGINT
-        HAVING SUM((elem->>'jumlah')::INTEGER) > 0
+        HAVING SUM((elem->>'jumlah')::BIGINT) > 0
     LOOP
+        IF v_item.jumlah > 2147483647 THEN
+            RETURN jsonb_build_object('ok', false, 'pesan', 'Jumlah item melebihi batas maksimum transaksi.');
+        END IF;
+
         SELECT * INTO v_menu
         FROM public.menu
         WHERE id = v_item.menu_id AND aktif = TRUE
@@ -163,17 +185,27 @@ BEGIN
             RETURN jsonb_build_object('ok', false, 'pesan', 'Menu "' || v_menu.nama || '" sedang habis untuk hari ini.');
         END IF;
 
-        v_total_item := v_total_item + v_item.jumlah;
-        v_total_harga := v_total_harga + (v_item.jumlah * v_menu.harga);
+        v_line_subtotal_big := v_item.jumlah * v_menu.harga::BIGINT;
+        IF v_line_subtotal_big > 2147483647
+           OR (v_total_item_big + v_item.jumlah) > 2147483647
+           OR (v_total_harga_big + v_line_subtotal_big) > 2147483647 THEN
+            RETURN jsonb_build_object('ok', false, 'pesan', 'Total transaksi POS melebihi batas maksimum.');
+        END IF;
+
+        v_total_item_big := v_total_item_big + v_item.jumlah;
+        v_total_harga_big := v_total_harga_big + v_line_subtotal_big;
     END LOOP;
 
-    IF v_total_item <= 0 OR v_total_harga <= 0 THEN
+    IF v_total_item_big <= 0 OR v_total_harga_big <= 0 THEN
         RETURN jsonb_build_object('ok', false, 'pesan', 'Pilih minimal satu item menu POS yang valid.');
     END IF;
 
+    v_total_item := v_total_item_big::INTEGER;
+    v_total_harga := v_total_harga_big::INTEGER;
+
     -- 4. Validasi pembayaran Tunai vs QRIS
     IF v_metode = 'tunai' THEN
-        IF p_uang_diterima IS NULL OR p_uang_diterima < v_total_harga THEN
+        IF p_uang_diterima IS NULL OR p_uang_diterima < 0 OR p_uang_diterima < v_total_harga THEN
             RETURN jsonb_build_object(
                 'ok', false,
                 'pesan', 'Uang diterima kurang dari total tagihan (Rp ' || v_total_harga || ').'
@@ -186,7 +218,7 @@ BEGIN
         v_kembalian := 0;
     END IF;
 
-    -- 5. Buat kode struk unik format POS-YYYYMMDD-XXX (tanggal Asia/Jakarta)
+    -- 5. Buat kode struk unik format POS-YYYYMMDD-XXX (tanggal Asia/Jakarta; otomatis 4+ digit bila >= 1000)
     v_date_prefix := 'POS-' || to_char(v_today, 'YYYYMMDD') || '-';
     PERFORM pg_advisory_xact_lock(hashtext('buat_transaksi_pos_' || to_char(v_today, 'YYYYMMDD')));
 
@@ -195,7 +227,7 @@ BEGIN
     WHERE kode_struk LIKE v_date_prefix || '%';
 
     LOOP
-        v_kode_struk := v_date_prefix || lpad(v_seq::TEXT, 3, '0');
+        v_kode_struk := v_date_prefix || lpad(v_seq::TEXT, GREATEST(3, length(v_seq::TEXT)), '0');
         EXIT WHEN NOT EXISTS (SELECT 1 FROM public.transaksi_pos WHERE kode_struk = v_kode_struk);
         v_seq := v_seq + 1;
     END LOOP;
@@ -213,10 +245,10 @@ BEGIN
     -- 7. Simpan detail_transaksi_pos teragregasi per menu_id
     FOR v_item IN
         SELECT (elem->>'menu_id')::BIGINT AS menu_id,
-               SUM((elem->>'jumlah')::INTEGER)::INTEGER AS jumlah
+               SUM((elem->>'jumlah')::BIGINT)::INTEGER AS jumlah
         FROM jsonb_array_elements(p_items) AS elem
         GROUP BY (elem->>'menu_id')::BIGINT
-        HAVING SUM((elem->>'jumlah')::INTEGER) > 0
+        HAVING SUM((elem->>'jumlah')::BIGINT) > 0
     LOOP
         SELECT * INTO v_menu FROM public.menu WHERE id = v_item.menu_id;
         v_unit := CASE

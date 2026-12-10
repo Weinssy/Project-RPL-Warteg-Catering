@@ -185,7 +185,7 @@ describe("Endpoint Fast POS & Recap API", () => {
               {
                 id: 11,
                 kode_struk: "POS-20261210-001",
-                admin_id: 7,
+                admin_id: null,
                 tipe_pesanan: "dine_in",
                 metode_bayar: "tunai",
                 total_item: 2,
@@ -404,6 +404,38 @@ describe("Endpoint Fast POS & Recap API", () => {
     });
     const expiredRes = await posTransactionsPost(expiredReq);
     expect(expiredRes.status).toBe(401);
+
+    // Menolak integer melebihi batas 32-bit signed int (2_147_483_647) di Zod
+    for (const overflowPayload of [
+      {
+        tipe_pesanan: "dine_in",
+        metode_bayar: "tunai",
+        uang_diterima: 2_147_483_648,
+        items: [{ menu_id: 1, jumlah: 1 }],
+      },
+      {
+        tipe_pesanan: "dine_in",
+        metode_bayar: "qris",
+        uang_diterima: 0,
+        items: [{ menu_id: 2_147_483_648, jumlah: 1 }],
+      },
+      {
+        tipe_pesanan: "dine_in",
+        metode_bayar: "qris",
+        uang_diterima: 0,
+        items: [{ menu_id: 1, jumlah: 2_147_483_648 }],
+      },
+    ]) {
+      mockGetVerifiedAdminSession.mockResolvedValueOnce(fakeSession);
+      const overflowReq = new NextRequest("http://localhost/api/admin/pos/transactions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(overflowPayload),
+      });
+      const overflowRes = await posTransactionsPost(overflowReq);
+      expect(overflowRes.status).toBe(400);
+    }
+    expect(mockRpc).toHaveBeenCalledTimes(3);
   });
 
   it("GET /api/admin/recap menyertakan pos_summary dan fallback nol bila tabel POS belum tersedia", async () => {

@@ -118,7 +118,7 @@ export interface PosTransactionItemRow {
 export interface PosTransactionRow {
   id: number;
   kode_struk: string;
-  admin_id: number;
+  admin_id: number | null;
   tipe_pesanan: "dine_in" | "bungkus" | string;
   metode_bayar: "tunai" | "qris" | string;
   total_item: number;
