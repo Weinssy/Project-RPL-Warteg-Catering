@@ -56,6 +56,9 @@ import com.wartegpaksanam.app.feature.customer.KatalogViewModel
 import com.wartegpaksanam.app.feature.customer.PanduanScreen
 import com.wartegpaksanam.app.feature.customer.PembayaranScreen
 import com.wartegpaksanam.app.feature.customer.PembayaranViewModel
+import com.wartegpaksanam.app.feature.pos.FastPosScreen
+import com.wartegpaksanam.app.feature.pos.FastPosViewModel
+import com.wartegpaksanam.app.feature.pos.FastPosViewModelFactory
 
 object WartegRoutes {
     const val CUSTOMER_KATALOG = "customer/katalog"
@@ -360,11 +363,14 @@ fun WartegNavGraph(
         }
 
         composable(WartegRoutes.ADMIN_POS) {
-            AdminFeaturePlaceholderScreen(
-                title = "Kasir Harian (Fast POS)",
-                subtitle = "Transaksi cepat dine-in & bungkus",
-                description = "Modul Kasir Harian (Fast POS) akan disambungkan pada Task 9.",
-                currentRoute = WartegRoutes.ADMIN_POS,
+            val viewModel: FastPosViewModel = viewModel(
+                factory = FastPosViewModelFactory(
+                    posRepository = container.posRepository,
+                    adminRepository = container.adminRepository
+                )
+            )
+            FastPosScreen(
+                viewModel = viewModel,
                 currentAdmin = currentAdmin,
                 isLoggingOut = isLoggingOut,
                 onNavigateRoute = navigateAdminRoute,
