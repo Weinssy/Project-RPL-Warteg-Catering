@@ -22,3 +22,7 @@ Thumbs.db
 *.tsbuildinfo
 next-env.d.ts
 .env*
+
+# Worktrees & SDD scratch
+.worktrees/
+.superpowers/
