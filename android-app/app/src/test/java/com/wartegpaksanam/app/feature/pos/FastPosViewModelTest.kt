@@ -5,6 +5,7 @@ import com.wartegpaksanam.app.core.datastore.UserPreferencesDataStore
 import com.wartegpaksanam.app.core.network.DynamicBaseUrlInterceptor
 import com.wartegpaksanam.app.core.network.WartegApiService
 import com.wartegpaksanam.app.core.network.defaultWartegJson
+import com.wartegpaksanam.app.data.model.CatalogMenuItemDto
 import com.wartegpaksanam.app.data.repository.AdminRepository
 import com.wartegpaksanam.app.data.repository.PosRepository
 import kotlinx.coroutines.CoroutineScope
@@ -63,6 +64,7 @@ class FastPosViewModelTest {
     private val recordedPostBodies = mutableListOf<String>()
     private val recordedToggleBodies = mutableListOf<String>()
     private var toggleResultAvailable = false
+    private var sayurSopAktif = true
 
     @Before
     fun setUp() {
@@ -70,6 +72,7 @@ class FastPosViewModelTest {
         recordedPostBodies.clear()
         recordedToggleBodies.clear()
         toggleResultAvailable = false
+        sayurSopAktif = true
 
         server = MockWebServer().apply {
             dispatcher = object : Dispatcher() {
@@ -114,10 +117,22 @@ class FastPosViewModelTest {
                                       "deskripsi": "Hangat dan segar",
                                       "harga": 6000,
                                       "kategori": "sayur",
-                                      "aktif": true,
+                                      "aktif": $sayurSopAktif,
                                       "tersedia_hari_ini": true,
                                       "stok_hari_ini": 10,
                                       "sisa_stok_hari_ini": 10,
+                                      "unit": "porsi"
+                                    },
+                                    {
+                                      "id": 4,
+                                      "nama": "Menu Dihapus",
+                                      "deskripsi": "Sudah nonaktif",
+                                      "harga": 12000,
+                                      "kategori": "lauk",
+                                      "aktif": false,
+                                      "tersedia_hari_ini": true,
+                                      "stok_hari_ini": 20,
+                                      "sisa_stok_hari_ini": 20,
                                       "unit": "porsi"
                                     }
                                   ],
@@ -372,6 +387,51 @@ class FastPosViewModelTest {
         assertTrue(recordedToggleBodies.first().contains("\"menu_id\":1"))
         assertTrue(recordedToggleBodies.first().contains("\"tersedia\":false"))
         assertNull(vm.uiState.value.cartQuantities[1L])
+        assertEquals(0, vm.uiState.value.totalItem)
+    }
+
+    @Test
+    fun `item aktif false disaring dari menus dan filteredMenus serta ditolak saat ditambah ke keranjang`() {
+        val vm = FastPosViewModel(posRepository, adminRepository, jakartaClock)
+        waitUntil { !vm.uiState.value.isLoading }
+
+        // Id 4 ("Menu Dihapus", aktif=false) hadir di JSON katalog tetapi wajib disaring keluar.
+        assertEquals(3, vm.uiState.value.menus.size)
+        assertTrue(vm.uiState.value.menus.none { it.id == 4L })
+        assertTrue(vm.uiState.value.filteredMenus.none { it.id == 4L })
+
+        val inactiveMenu = CatalogMenuItemDto(
+            id = 4L,
+            nama = "Menu Dihapus",
+            harga = 12_000,
+            kategori = "lauk",
+            aktif = false,
+            tersediaHariIni = true,
+            unit = "porsi"
+        )
+
+        vm.addOrIncrementMenu(inactiveMenu)
+        assertTrue(vm.uiState.value.cartQuantities.isEmpty())
+        assertEquals(0, vm.uiState.value.totalItem)
+        assertNotNull(vm.uiState.value.feedbackMessage)
+
+        vm.clearFeedback()
+        vm.setMenuQuantity(inactiveMenu, 2)
+        assertTrue(vm.uiState.value.cartQuantities.isEmpty())
+        assertEquals(0, vm.uiState.value.totalItem)
+        assertNotNull(vm.uiState.value.feedbackMessage)
+
+        // Jika item aktif di keranjang kemudian dinonaktifkan di server lalu refresh(), wajib dipangkas.
+        val sop = vm.uiState.value.menus.first { it.id == 3L }
+        vm.addOrIncrementMenu(sop)
+        assertEquals(1, vm.uiState.value.cartQuantities[3L])
+
+        sayurSopAktif = false
+        vm.refresh()
+        waitUntil { !vm.uiState.value.isLoading }
+
+        assertTrue(vm.uiState.value.menus.none { it.id == 3L })
+        assertNull(vm.uiState.value.cartQuantities[3L])
         assertEquals(0, vm.uiState.value.totalItem)
     }
 

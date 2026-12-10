@@ -84,7 +84,11 @@ data class FastPosUiState(
     val cartItems: List<PosCartItem>
         get() = menus.mapNotNull { menu ->
             val qty = cartQuantities[menu.id] ?: 0
-            if (qty > 0 && menu.tersediaHariIni) PosCartItem(menu = menu, jumlah = qty) else null
+            if (qty > 0 && menu.aktif && menu.tersediaHariIni) {
+                PosCartItem(menu = menu, jumlah = qty)
+            } else {
+                null
+            }
         }
 
     val totalItem: Int
@@ -107,6 +111,7 @@ data class FastPosUiState(
         get() {
             val query = searchQuery.trim().lowercase(Locale.ROOT)
             return menus.filter { menu ->
+                if (!menu.aktif) return@filter false
                 val matchesCategory = matchesPosCategory(menu, selectedCategory)
                 val matchesQuery = query.isEmpty() ||
                     menu.nama.lowercase(Locale.ROOT).contains(query) ||
@@ -186,7 +191,7 @@ class FastPosViewModel(
 
                 _uiState.update { state ->
                     val nextMenus = if (catalogResult is ApiResult.Success) {
-                        catalogResult.data.menus
+                        catalogResult.data.menus.filter { it.aktif }
                     } else {
                         state.menus
                     }
@@ -195,7 +200,10 @@ class FastPosViewModel(
                     } else {
                         state.config
                     }
-                    val availableIds = nextMenus.filter { it.tersediaHariIni }.map { it.id }.toSet()
+                    val availableIds = nextMenus
+                        .filter { it.aktif && it.tersediaHariIni }
+                        .map { it.id }
+                        .toSet()
                     val prunedCart = if (catalogResult is ApiResult.Success) {
                         state.cartQuantities.filterKeys { it in availableIds }
                     } else {
@@ -317,8 +325,13 @@ class FastPosViewModel(
     }
 
     fun addOrIncrementMenu(menu: CatalogMenuItemDto) {
-        if (!menu.tersediaHariIni) {
-            _uiState.update { it.copy(feedbackMessage = "${menu.nama} sedang habis hari ini.") }
+        if (!menu.aktif || !menu.tersediaHariIni) {
+            val msg = if (!menu.aktif) {
+                "${menu.nama} tidak aktif dan tidak dapat dipesan."
+            } else {
+                "${menu.nama} sedang habis hari ini."
+            }
+            _uiState.update { it.copy(feedbackMessage = msg) }
             return
         }
         val current = _uiState.value.cartQuantities[menu.id] ?: 0
@@ -343,8 +356,13 @@ class FastPosViewModel(
             }
             return
         }
-        if (!menu.tersediaHariIni) {
-            _uiState.update { it.copy(feedbackMessage = "${menu.nama} sedang habis hari ini.") }
+        if (!menu.aktif || !menu.tersediaHariIni) {
+            val msg = if (!menu.aktif) {
+                "${menu.nama} tidak aktif dan tidak dapat dipesan."
+            } else {
+                "${menu.nama} sedang habis hari ini."
+            }
+            _uiState.update { it.copy(feedbackMessage = msg) }
             return
         }
         _uiState.update { state ->
