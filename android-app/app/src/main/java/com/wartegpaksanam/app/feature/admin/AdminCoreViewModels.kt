@@ -61,12 +61,16 @@ fun validNextKitchenStatuses(currentStatus: String, isPaid: Boolean): List<Strin
     }
 }
 
-fun resolveWaEventForOrder(order: OrderWithDetailsDto): WaAdminEvent = when {
-    order.statusBayar == "ditolak" -> WaAdminEvent.DITOLAK
-    order.status == "Siap Diambil" -> WaAdminEvent.SIAP_DIAMBIL
-    order.status == "Sedang Dimasak" -> WaAdminEvent.DIMASAK
-    order.status == "Selesai" -> WaAdminEvent.SELESAI
-    else -> WaAdminEvent.LUNAS
+fun resolveWaEventForOrder(order: OrderWithDetailsDto): WaAdminEvent? {
+    if (order.status == "Dibatalkan") return null
+    if (order.statusBayar == "ditolak") return WaAdminEvent.DITOLAK
+    if (!Formatters.isPaidStatus(order.statusBayar)) return null
+    return when (order.status) {
+        "Siap Diambil" -> WaAdminEvent.SIAP_DIAMBIL
+        "Sedang Dimasak" -> WaAdminEvent.DIMASAK
+        "Selesai" -> WaAdminEvent.SELESAI
+        else -> WaAdminEvent.LUNAS
+    }
 }
 
 data class ServerPreset(
@@ -270,6 +274,8 @@ class DashboardViewModel(
     )
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
 
+    private var lastLoadedTanggal: String? = null
+
     init {
         loadDashboard(initialTanggal)
     }
@@ -286,12 +292,14 @@ class DashboardViewModel(
     }
 
     private fun loadDashboard(tanggal: String) {
+        val keepExistingDash = lastLoadedTanggal == tanggal
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     isLoading = true,
                     errorMessage = null,
-                    posSummaryError = null
+                    posSummaryError = null,
+                    dashboard = if (keepExistingDash) it.dashboard else null
                 )
             }
             coroutineScope {
@@ -301,8 +309,15 @@ class DashboardViewModel(
                 val dashResult = dashDeferred.await()
                 val posResult = posDeferred.await()
 
+                if (dashResult is ApiResult.Success) {
+                    lastLoadedTanggal = tanggal
+                }
+
                 _uiState.update { state ->
-                    val updatedDash = (dashResult as? ApiResult.Success)?.data ?: state.dashboard
+                    val updatedDash = when (dashResult) {
+                        is ApiResult.Success -> dashResult.data
+                        is ApiResult.Error -> if (lastLoadedTanggal == tanggal) state.dashboard else null
+                    }
                     val dashErr = (dashResult as? ApiResult.Error)?.message
                     val updatedPos = (posResult as? ApiResult.Success)?.data?.summary ?: state.posSummary
                     val posErr = (posResult as? ApiResult.Error)?.message
@@ -700,6 +715,10 @@ class RekapViewModel(
     )
     val uiState: StateFlow<RekapUiState> = _uiState.asStateFlow()
 
+    private var lastLoadedRecapBulan: String? = null
+    private var lastLoadedRecapTanggal: String? = null
+    private var lastLoadedPosTanggal: String? = null
+
     init {
         loadData(initialBulan, initialTanggal)
     }
@@ -732,8 +751,17 @@ class RekapViewModel(
     }
 
     private fun loadData(bulan: String, tanggal: String) {
+        val keepExistingRecap = lastLoadedRecapBulan == bulan && lastLoadedRecapTanggal == tanggal
+        val keepExistingPos = lastLoadedPosTanggal == tanggal
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    errorMessage = null,
+                    recap = if (keepExistingRecap) it.recap else null,
+                    posTransactions = if (keepExistingPos) it.posTransactions else null
+                )
+            }
             coroutineScope {
                 val recapDeferred = async { adminRepository.getRecap(bulan = bulan, tanggal = tanggal) }
                 val posDeferred = async { posRepository.getPosTransactions(tanggal = tanggal) }
@@ -741,14 +769,36 @@ class RekapViewModel(
                 val recapResult = recapDeferred.await()
                 val posResult = posDeferred.await()
 
+                if (recapResult is ApiResult.Success) {
+                    lastLoadedRecapBulan = bulan
+                    lastLoadedRecapTanggal = tanggal
+                }
+                if (posResult is ApiResult.Success) {
+                    lastLoadedPosTanggal = tanggal
+                }
+
                 val err = (recapResult as? ApiResult.Error)?.message
                     ?: (posResult as? ApiResult.Error)?.message
 
                 _uiState.update { state ->
+                    val updatedRecap = when (recapResult) {
+                        is ApiResult.Success -> recapResult.data
+                        is ApiResult.Error ->
+                            if (lastLoadedRecapBulan == bulan && lastLoadedRecapTanggal == tanggal) {
+                                state.recap
+                            } else {
+                                null
+                            }
+                    }
+                    val updatedPos = when (posResult) {
+                        is ApiResult.Success -> posResult.data
+                        is ApiResult.Error ->
+                            if (lastLoadedPosTanggal == tanggal) state.posTransactions else null
+                    }
                     state.copy(
                         isLoading = false,
-                        recap = (recapResult as? ApiResult.Success)?.data ?: state.recap,
-                        posTransactions = (posResult as? ApiResult.Success)?.data ?: state.posTransactions,
+                        recap = updatedRecap,
+                        posTransactions = updatedPos,
                         errorMessage = err
                     )
                 }

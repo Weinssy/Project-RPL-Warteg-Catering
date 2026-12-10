@@ -205,15 +205,18 @@ fun VerifikasiScreen(
                                     onApprove = { viewModel.approvePayment(order) },
                                     onReject = { viewModel.openRejectDialog(order) },
                                     onNotifyWa = {
-                                        val waUrl = WhatsAppHelper.buildAdminNotifyWaUrl(
-                                            order = order.toWaOrderPayload(),
-                                            event = resolveWaEventForOrder(order),
-                                            alasanTolak = order.alasanTolak
-                                        )
-                                        val opened = WhatsAppHelper.openWhatsAppUrl(context, waUrl)
-                                        if (!opened) {
-                                            scope.launch {
-                                                snackbarHostState.showSnackbar("Aplikasi WhatsApp tidak ditemukan di perangkat ini.")
+                                        val waEvent = resolveWaEventForOrder(order)
+                                        if (waEvent != null) {
+                                            val waUrl = WhatsAppHelper.buildAdminNotifyWaUrl(
+                                                order = order.toWaOrderPayload(),
+                                                event = waEvent,
+                                                alasanTolak = order.alasanTolak
+                                            )
+                                            val opened = WhatsAppHelper.openWhatsAppUrl(context, waUrl)
+                                            if (!opened) {
+                                                scope.launch {
+                                                    snackbarHostState.showSnackbar("Aplikasi WhatsApp tidak ditemukan di perangkat ini.")
+                                                }
                                             }
                                         }
                                     }
@@ -437,18 +440,20 @@ private fun VerifikasiOrderCard(
                 }
             }
 
-            WartegSecondaryButton(
-                text = "Kabari Pelanggan (WA)",
-                onClick = onNotifyWa,
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.Chat,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
+            if (resolveWaEventForOrder(order) != null) {
+                WartegSecondaryButton(
+                    text = "Kabari Pelanggan (WA)",
+                    onClick = onNotifyWa,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.Chat,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }

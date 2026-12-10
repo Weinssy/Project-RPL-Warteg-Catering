@@ -207,14 +207,17 @@ fun RekapScreen(
                                                 }
                                             },
                                             onNotifyWa = {
-                                                val url = WhatsAppHelper.buildAdminNotifyWaUrl(
-                                                    order = order.toWaOrderPayload(),
-                                                    event = resolveWaEventForOrder(order),
-                                                    alasanTolak = order.alasanTolak
-                                                )
-                                                if (!WhatsAppHelper.openWhatsAppUrl(context, url)) {
-                                                    scope.launch {
-                                                        snackbarHostState.showSnackbar("Aplikasi WhatsApp tidak ditemukan.")
+                                                val waEvent = resolveWaEventForOrder(order)
+                                                if (waEvent != null) {
+                                                    val url = WhatsAppHelper.buildAdminNotifyWaUrl(
+                                                        order = order.toWaOrderPayload(),
+                                                        event = waEvent,
+                                                        alasanTolak = order.alasanTolak
+                                                    )
+                                                    if (!WhatsAppHelper.openWhatsAppUrl(context, url)) {
+                                                        scope.launch {
+                                                            snackbarHostState.showSnackbar("Aplikasi WhatsApp tidak ditemukan.")
+                                                        }
                                                     }
                                                 }
                                             }
@@ -628,36 +631,41 @@ private fun RecapCateringOrderCard(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (!order.tokenNota.isNullOrBlank()) {
-                    WartegSecondaryButton(
-                        text = "Invoice",
-                        onClick = onOpenInvoice,
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.ReceiptLong,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                WartegSecondaryButton(
-                    text = "Kabari WA",
-                    onClick = onNotifyWa,
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.Chat,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
+            val canNotifyWa = resolveWaEventForOrder(order) != null
+            if (!order.tokenNota.isNullOrBlank() || canNotifyWa) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (!order.tokenNota.isNullOrBlank()) {
+                        WartegSecondaryButton(
+                            text = "Invoice",
+                            onClick = onOpenInvoice,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Outlined.ReceiptLong,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
                         )
-                    },
-                    modifier = Modifier.weight(1f)
-                )
+                    }
+                    if (canNotifyWa) {
+                        WartegSecondaryButton(
+                            text = "Kabari Pelanggan (WA)",
+                            onClick = onNotifyWa,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Outlined.Chat,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
             }
         }
     }

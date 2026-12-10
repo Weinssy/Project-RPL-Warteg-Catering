@@ -124,9 +124,10 @@ fun PemesanScreen(
     }
 
     fun launchWhatsApp(order: OrderWithDetailsDto) {
+        val waEvent = resolveWaEventForOrder(order) ?: return
         val url = WhatsAppHelper.buildAdminNotifyWaUrl(
             order = order.toWaOrderPayload(),
-            event = resolveWaEventForOrder(order),
+            event = waEvent,
             alasanTolak = order.alasanTolak
         )
         if (!WhatsAppHelper.openWhatsAppUrl(context, url)) {
@@ -592,18 +593,20 @@ private fun PemesanOrderCard(
                 }
             }
 
-            WartegSecondaryButton(
-                text = "Kabari Pelanggan (WA)",
-                onClick = onNotifyWa,
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.Chat,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
+            if (resolveWaEventForOrder(order) != null) {
+                WartegSecondaryButton(
+                    text = "Kabari Pelanggan (WA)",
+                    onClick = onNotifyWa,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.Chat,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }
@@ -733,18 +736,20 @@ private fun PemesanOrderDetailDialog(
                     )
                 }
 
-                WartegSecondaryButton(
-                    text = "Kabari Pelanggan (WA)",
-                    onClick = onNotifyWa,
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.Chat,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                if (resolveWaEventForOrder(order) != null) {
+                    WartegSecondaryButton(
+                        text = "Kabari Pelanggan (WA)",
+                        onClick = onNotifyWa,
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.Chat,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         },
         confirmButton = {

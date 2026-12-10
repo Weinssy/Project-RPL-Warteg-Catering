@@ -116,17 +116,44 @@ fun WartegNavGraph(
     val currentAdmin by adminShellViewModel.currentAdmin.collectAsStateWithLifecycle()
     val isLoggingOut by adminShellViewModel.isLoggingOut.collectAsStateWithLifecycle()
 
+    val adminRoutes = listOf(
+        WartegRoutes.ADMIN_DASHBOARD,
+        WartegRoutes.ADMIN_POS,
+        WartegRoutes.ADMIN_VERIFIKASI,
+        WartegRoutes.ADMIN_PEMESAN,
+        WartegRoutes.ADMIN_REKAP,
+        WartegRoutes.ADMIN_MENU_HARIAN,
+        WartegRoutes.ADMIN_TAMBAH_MENU,
+        WartegRoutes.ADMIN_QRIS,
+        WartegRoutes.ADMIN_AKUN,
+        WartegRoutes.ADMIN_PROFIL
+    )
+
     val navigateAdminRoute: (String) -> Unit = { route ->
         navController.navigate(route) {
             popUpTo(WartegRoutes.ADMIN_DASHBOARD) {
-                saveState = true
+                inclusive = false
             }
             launchSingleTop = true
-            restoreState = true
+        }
+    }
+
+    val clearAdminBackStackToLogin: () -> Unit = {
+        adminRoutes.forEach { route ->
+            navController.clearBackStack(route)
+        }
+        navController.navigate(WartegRoutes.ADMIN_LOGIN) {
+            popUpTo(WartegRoutes.CUSTOMER_KATALOG) {
+                inclusive = false
+            }
+            launchSingleTop = true
         }
     }
 
     val backToCustomerMode: () -> Unit = {
+        adminRoutes.forEach { route ->
+            navController.clearBackStack(route)
+        }
         navController.navigate(WartegRoutes.CUSTOMER_KATALOG) {
             popUpTo(WartegRoutes.CUSTOMER_KATALOG) {
                 inclusive = false
@@ -137,12 +164,7 @@ fun WartegNavGraph(
 
     val logoutAdmin: () -> Unit = {
         adminShellViewModel.logout {
-            navController.navigate(WartegRoutes.ADMIN_LOGIN) {
-                popUpTo(WartegRoutes.CUSTOMER_KATALOG) {
-                    inclusive = false
-                }
-                launchSingleTop = true
-            }
+            clearAdminBackStackToLogin()
         }
     }
 
@@ -153,12 +175,7 @@ fun WartegNavGraph(
                 activeRoute.startsWith("admin/") &&
                 activeRoute != WartegRoutes.ADMIN_LOGIN
             ) {
-                navController.navigate(WartegRoutes.ADMIN_LOGIN) {
-                    popUpTo(WartegRoutes.CUSTOMER_KATALOG) {
-                        inclusive = false
-                    }
-                    launchSingleTop = true
-                }
+                clearAdminBackStackToLogin()
             }
         }
     }
