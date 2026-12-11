@@ -1,6 +1,9 @@
 package com.wartegpaksanam.app.feature.pos
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import com.wartegpaksanam.app.core.datastore.UserPreferencesDataStore
 import com.wartegpaksanam.app.core.network.DynamicBaseUrlInterceptor
 import com.wartegpaksanam.app.core.network.WartegApiService
@@ -11,8 +14,9 @@ import com.wartegpaksanam.app.data.repository.PosRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -55,6 +59,7 @@ class FastPosViewModelTest {
     )
 
     private val mainDispatcher = UnconfinedTestDispatcher()
+    private val viewModelStore = ViewModelStore()
     private lateinit var server: MockWebServer
     private lateinit var dataStoreScope: CoroutineScope
     private lateinit var preferences: UserPreferencesDataStore
@@ -263,14 +268,26 @@ class FastPosViewModelTest {
 
     @After
     fun tearDown() {
-        dataStoreScope.cancel()
+        viewModelStore.clear()
+        runBlocking { dataStoreScope.coroutineContext[Job]?.cancelAndJoin() }
         server.shutdown()
         Dispatchers.resetMain()
     }
 
+    private inline fun <reified T : ViewModel> trackVm(crossinline create: () -> T): T {
+        val factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <V : ViewModel> create(modelClass: Class<V>): V = create() as V
+        }
+        return ViewModelProvider(
+            viewModelStore,
+            factory
+        )["vm_${T::class.java.name}_${System.nanoTime()}", T::class.java]
+    }
+
     @Test
     fun `item tersediaHariIni false tetap tampil di katalog tapi diblokir saat ditambah ke keranjang`() {
-        val vm = FastPosViewModel(posRepository, adminRepository, jakartaClock)
+        val vm = trackVm { FastPosViewModel(posRepository, adminRepository, jakartaClock) }
         waitUntil { !vm.uiState.value.isLoading }
 
         val menus = vm.uiState.value.menus
@@ -290,7 +307,7 @@ class FastPosViewModelTest {
 
     @Test
     fun `totalHarga keranjang kasir dihitung murni dari item terpilih dan mengabaikan sisaStokHariIni maupun diskon katering`() {
-        val vm = FastPosViewModel(posRepository, adminRepository, jakartaClock)
+        val vm = trackVm { FastPosViewModel(posRepository, adminRepository, jakartaClock) }
         waitUntil { !vm.uiState.value.isLoading }
 
         // Paket Ayam Goreng punya sisaStokHariIni = 0, namun tersediaHariIni = true -> tetap bisa dijual di Fast POS.
@@ -306,7 +323,7 @@ class FastPosViewModelTest {
 
     @Test
     fun `pembayaran tunai menolak uang kurang dan menghitung kembalian saat valid`() {
-        val vm = FastPosViewModel(posRepository, adminRepository, jakartaClock)
+        val vm = trackVm { FastPosViewModel(posRepository, adminRepository, jakartaClock) }
         waitUntil { !vm.uiState.value.isLoading }
 
         val ayam = vm.uiState.value.menus.first { it.id == 1L }
@@ -343,7 +360,7 @@ class FastPosViewModelTest {
 
     @Test
     fun `pembayaran qris mengunci kembalian nol dan mengirim uang diterima sama dengan totalHarga`() {
-        val vm = FastPosViewModel(posRepository, adminRepository, jakartaClock)
+        val vm = trackVm { FastPosViewModel(posRepository, adminRepository, jakartaClock) }
         waitUntil { !vm.uiState.value.isLoading }
 
         val ayam = vm.uiState.value.menus.first { it.id == 1L }
@@ -371,7 +388,7 @@ class FastPosViewModelTest {
 
     @Test
     fun `sakelar Atur Habis memanggil toggleDailyMenu untuk tanggal Jakarta hari ini dan menghapus item habis dari keranjang`() {
-        val vm = FastPosViewModel(posRepository, adminRepository, jakartaClock)
+        val vm = trackVm { FastPosViewModel(posRepository, adminRepository, jakartaClock) }
         waitUntil { !vm.uiState.value.isLoading }
 
         val ayam = vm.uiState.value.menus.first { it.id == 1L }
@@ -392,7 +409,7 @@ class FastPosViewModelTest {
 
     @Test
     fun `item aktif false disaring dari menus dan filteredMenus serta ditolak saat ditambah ke keranjang`() {
-        val vm = FastPosViewModel(posRepository, adminRepository, jakartaClock)
+        val vm = trackVm { FastPosViewModel(posRepository, adminRepository, jakartaClock) }
         waitUntil { !vm.uiState.value.isLoading }
 
         // Id 4 ("Menu Dihapus", aktif=false) hadir di JSON katalog tetapi wajib disaring keluar.

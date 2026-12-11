@@ -1,6 +1,9 @@
 package com.wartegpaksanam.app.feature.admin
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import com.wartegpaksanam.app.core.datastore.UserPreferencesDataStore
 import com.wartegpaksanam.app.core.network.DynamicBaseUrlInterceptor
 import com.wartegpaksanam.app.core.network.WartegApiService
@@ -10,14 +13,15 @@ import com.wartegpaksanam.app.data.repository.AdminRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.Dispatcher
@@ -45,6 +49,7 @@ class AdminManageRulesTest {
     val tempFolder = TemporaryFolder()
 
     private val mainDispatcher = UnconfinedTestDispatcher()
+    private val viewModelStore = ViewModelStore()
     private lateinit var server: MockWebServer
     private lateinit var dataStoreScope: CoroutineScope
     private lateinit var preferences: UserPreferencesDataStore
@@ -83,9 +88,21 @@ class AdminManageRulesTest {
 
     @After
     fun tearDown() {
-        dataStoreScope.cancel()
+        viewModelStore.clear()
+        runBlocking { dataStoreScope.coroutineContext[Job]?.cancelAndJoin() }
         server.shutdown()
         Dispatchers.resetMain()
+    }
+
+    private inline fun <reified T : ViewModel> trackVm(crossinline create: () -> T): T {
+        val factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <V : ViewModel> create(modelClass: Class<V>): V = create() as V
+        }
+        return ViewModelProvider(
+            viewModelStore,
+            factory
+        )["vm_${T::class.java.name}_${System.nanoTime()}", T::class.java]
     }
 
     private fun sampleUser(id: Long = 1L, role: String = "admin"): AdminUserDto = AdminUserDto(
@@ -204,12 +221,14 @@ class AdminManageRulesTest {
         }
 
         preferences.saveAdminSession("token-admin", sampleUser(id = 2L, role = "admin"))
-        val adminVm = QrisSettingsViewModel(adminRepository)
-        delay(80)
+        val adminVm = trackVm { QrisSettingsViewModel(adminRepository) }
+        val hydrated = withTimeout(3_000L) {
+            adminVm.uiState.first { it.isSessionHydrated }
+        }
         assertEquals(0, server.requestCount)
         assertEquals(
             OwnerAccessState.DENIED,
-            resolveOwnerAccessState(adminVm.uiState.value.sessionAdmin, adminVm.uiState.value.isSessionHydrated)
+            resolveOwnerAccessState(hydrated.sessionAdmin, hydrated.isSessionHydrated)
         )
         adminVm.saveConfig()
         assertEquals("Akses Khusus Owner.", adminVm.uiState.value.errorMessage)
@@ -244,10 +263,12 @@ class AdminManageRulesTest {
         }
 
         preferences.saveAdminSession("token-owner", sampleUser(id = 1L, role = "owner"))
-        val ownerVm = QrisSettingsViewModel(adminRepository)
-        delay(120)
-        assertTrue(ownerVm.uiState.value.configLoaded)
-        assertEquals("Warteg Pak Sanam", ownerVm.uiState.value.namaMerchant)
+        val ownerVm = trackVm { QrisSettingsViewModel(adminRepository) }
+        val loaded = withTimeout(3_000L) {
+            ownerVm.uiState.first { it.configLoaded }
+        }
+        assertTrue(loaded.configLoaded)
+        assertEquals("Warteg Pak Sanam", loaded.namaMerchant)
         assertEquals(1, server.requestCount)
     }
 
@@ -276,11 +297,13 @@ class AdminManageRulesTest {
 
         val currentOwner = sampleUser(id = 1L, role = "owner")
         preferences.saveAdminSession("token-owner", currentOwner)
-        val akunVm = AkunViewModel(adminRepository)
-        delay(120)
+        val akunVm = trackVm { AkunViewModel(adminRepository) }
+        val loaded = withTimeout(3_000L) {
+            akunVm.uiState.first { it.isSessionHydrated && !it.isLoading && it.accounts.size == 2 }
+        }
 
-        assertEquals(2, akunVm.uiState.value.accounts.size)
-        akunVm.requestDeleteAccount(akunVm.uiState.value.accounts.first { it.id == 1L })
+        assertEquals(2, loaded.accounts.size)
+        akunVm.requestDeleteAccount(loaded.accounts.first { it.id == 1L })
         assertNull(akunVm.uiState.value.deletingAccount)
         assertEquals(
             "Akun yang sedang aktif login tidak dapat dihapus.",
@@ -338,15 +361,17 @@ class AdminManageRulesTest {
         }
 
         preferences.saveAdminSession("token-owner", sampleUser(id = 1L, role = "owner"))
-        val profilVm = ProfilViewModel(adminRepository)
-        delay(100)
+        val profilVm = trackVm { ProfilViewModel(adminRepository) }
+        withTimeout(3_000L) {
+            profilVm.uiState.first { !it.isLoading && it.nama.isNotBlank() }
+        }
 
         profilVm.onNamaChange("H. Sanam Jaya")
         profilVm.onJabatanChange("Pemilik Utama")
         profilVm.saveProfile()
-        delay(100)
-
-        val stored = preferences.adminSessionFlow.first()
+        val stored = withTimeout(3_000L) {
+            preferences.adminSessionFlow.first { it?.admin?.nama == "H. Sanam Jaya" }
+        }
         assertEquals("H. Sanam Jaya", stored?.admin?.nama)
         assertEquals("Pemilik Utama", stored?.admin?.jabatan)
     }

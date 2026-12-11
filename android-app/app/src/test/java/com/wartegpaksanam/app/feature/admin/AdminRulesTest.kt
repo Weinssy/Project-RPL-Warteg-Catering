@@ -1,6 +1,9 @@
 package com.wartegpaksanam.app.feature.admin
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import com.wartegpaksanam.app.core.datastore.UserPreferencesDataStore
 import com.wartegpaksanam.app.core.network.DynamicBaseUrlInterceptor
 import com.wartegpaksanam.app.core.network.WartegApiService
@@ -12,8 +15,9 @@ import com.wartegpaksanam.app.data.repository.PosRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -55,6 +59,7 @@ class AdminRulesTest {
     )
 
     private val mainDispatcher = UnconfinedTestDispatcher()
+    private val viewModelStore = ViewModelStore()
     private lateinit var server: MockWebServer
     private lateinit var dataStoreScope: CoroutineScope
     private lateinit var preferences: UserPreferencesDataStore
@@ -95,9 +100,21 @@ class AdminRulesTest {
 
     @After
     fun tearDown() {
-        dataStoreScope.cancel()
+        viewModelStore.clear()
+        runBlocking { dataStoreScope.coroutineContext[Job]?.cancelAndJoin() }
         server.shutdown()
         Dispatchers.resetMain()
+    }
+
+    private inline fun <reified T : ViewModel> trackVm(crossinline create: () -> T): T {
+        val factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <V : ViewModel> create(modelClass: Class<V>): V = create() as V
+        }
+        return ViewModelProvider(
+            viewModelStore,
+            factory
+        )["vm_${T::class.java.name}_${System.nanoTime()}", T::class.java]
     }
 
     private fun sampleOrder(
@@ -246,7 +263,7 @@ class AdminRulesTest {
             }
         }
 
-        val vm = DashboardViewModel(adminRepository, posRepository, jakartaClock)
+        val vm = trackVm { DashboardViewModel(adminRepository, posRepository, jakartaClock) }
         waitUntil { !vm.uiState.value.isLoading }
 
         assertEquals("2026-12-10", vm.uiState.value.dashboard?.tanggal)
@@ -302,7 +319,7 @@ class AdminRulesTest {
             }
         }
 
-        val vm = RekapViewModel(adminRepository, posRepository, jakartaClock)
+        val vm = trackVm { RekapViewModel(adminRepository, posRepository, jakartaClock) }
         waitUntil { !vm.uiState.value.isLoading }
 
         assertEquals(25, vm.uiState.value.recap?.summary?.totalBox)

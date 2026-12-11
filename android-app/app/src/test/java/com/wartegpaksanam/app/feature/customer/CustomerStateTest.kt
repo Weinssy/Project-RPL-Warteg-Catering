@@ -13,8 +13,9 @@ import com.wartegpaksanam.app.data.repository.CustomerRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -142,7 +143,7 @@ class CustomerStateTest {
 
     @After
     fun tearDown() {
-        dataStoreScope.cancel()
+        runBlocking { dataStoreScope.coroutineContext[Job]?.cancelAndJoin() }
         server.shutdown()
         Dispatchers.resetMain()
     }
