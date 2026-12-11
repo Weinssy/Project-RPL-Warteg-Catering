@@ -1,0 +1,11 @@
+# Exclude non-Next.js directories & local artifacts from Vercel deployments
+android-app/
+warteg/
+docs/
+tests/
+.worktrees/
+.superpowers/
+.env
+.env*.local
+.next/
+node_modules/
