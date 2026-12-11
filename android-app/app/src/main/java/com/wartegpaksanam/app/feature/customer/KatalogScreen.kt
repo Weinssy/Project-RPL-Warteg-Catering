@@ -35,9 +35,7 @@ import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.ShoppingBag
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -87,6 +85,7 @@ import coil.compose.AsyncImage
 import com.wartegpaksanam.app.core.designsystem.EmptyStateView
 import com.wartegpaksanam.app.core.designsystem.LoadingView
 import com.wartegpaksanam.app.core.designsystem.NoticeBanner
+import com.wartegpaksanam.app.core.designsystem.QuantityStepperButton
 import com.wartegpaksanam.app.core.designsystem.StatusBadge
 import com.wartegpaksanam.app.core.designsystem.WartegCard
 import com.wartegpaksanam.app.core.designsystem.WartegColors
@@ -959,10 +958,10 @@ private fun CatalogMenuCard(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = Formatters.formatRupiah(menu.harga),
                             style = MaterialTheme.typography.titleMedium.copy(
@@ -1006,27 +1005,14 @@ private fun CatalogQuantityControl(
     val controlShape = RoundedCornerShape(WartegDimens.ControlRadius)
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(WartegDimens.StepperSpacing)
     ) {
-        Surface(
-            onClick = onDecrement,
+        QuantityStepperButton(
+            isIncrement = false,
             enabled = canDecrement,
-            modifier = Modifier.size(WartegDimens.MinTouchTarget),
-            shape = controlShape,
-            color = if (canDecrement) WartegColors.PaperCard else WartegColors.SandSurface,
-            border = BorderStroke(
-                1.dp,
-                if (canDecrement) WartegColors.EdgeMuted else WartegColors.RuleBorder
-            )
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Rounded.Remove,
-                    contentDescription = "Kurangi jumlah",
-                    tint = if (canDecrement) WartegColors.EspressoInk else WartegColors.EdgeMuted
-                )
-            }
-        }
+            contentDescription = "Kurangi jumlah",
+            onClick = onDecrement
+        )
 
         Surface(
             shape = controlShape,
@@ -1034,19 +1020,19 @@ private fun CatalogQuantityControl(
             border = BorderStroke(1.dp, WartegColors.RuleBorder),
             modifier = Modifier
                 .defaultMinSize(
-                    minWidth = WartegDimens.MinTouchTarget,
-                    minHeight = WartegDimens.MinTouchTarget
+                    minWidth = 36.dp,
+                    minHeight = WartegDimens.StepperButtonSize
                 )
                 .clip(controlShape)
                 .clickable(enabled = enabledInput, onClick = onOpenInput)
         ) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.padding(horizontal = 8.dp)
+                modifier = Modifier.padding(horizontal = 6.dp)
             ) {
                 Text(
                     text = qty.toString(),
-                    style = MaterialTheme.typography.titleMedium.copy(
+                    style = MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight.Bold,
                         fontFeatureSettings = "tnum"
                     ),
@@ -1056,22 +1042,12 @@ private fun CatalogQuantityControl(
             }
         }
 
-        Surface(
-            onClick = onIncrement,
+        QuantityStepperButton(
+            isIncrement = true,
             enabled = canIncrement,
-            modifier = Modifier.size(WartegDimens.MinTouchTarget),
-            shape = controlShape,
-            color = if (canIncrement) WartegColors.TerracottaAccent else WartegColors.SandSurface,
-            border = if (canIncrement) null else BorderStroke(1.dp, WartegColors.RuleBorder)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = "Tambah jumlah",
-                    tint = if (canIncrement) Color.White else WartegColors.EdgeMuted
-                )
-            }
-        }
+            contentDescription = "Tambah jumlah",
+            onClick = onIncrement
+        )
     }
 }
 

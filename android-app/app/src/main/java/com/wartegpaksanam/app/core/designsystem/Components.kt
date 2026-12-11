@@ -442,6 +442,50 @@ fun LeaderLine(
 }
 
 @Composable
+fun QuantityStepperButton(
+    isIncrement: Boolean,
+    enabled: Boolean,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val controlShape = RoundedCornerShape(WartegDimens.ControlRadius)
+    val containerColor = when {
+        !enabled -> WartegColors.SandSurface
+        isIncrement -> WartegColors.TerracottaAccent
+        else -> WartegColors.PaperCard
+    }
+    val border = when {
+        !enabled -> BorderStroke(1.dp, WartegColors.RuleBorder)
+        isIncrement -> null
+        else -> BorderStroke(1.dp, WartegColors.EdgeMuted)
+    }
+    val iconTint = when {
+        !enabled -> WartegColors.EdgeMuted
+        isIncrement -> Color.White
+        else -> WartegColors.EspressoInk
+    }
+
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.size(WartegDimens.StepperButtonSize),
+        shape = controlShape,
+        color = containerColor,
+        border = border
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = if (isIncrement) Icons.Rounded.Add else Icons.Rounded.Remove,
+                contentDescription = contentDescription,
+                tint = iconTint,
+                modifier = Modifier.size(WartegDimens.StepperIconSize)
+            )
+        }
+    }
+}
+
+@Composable
 fun QuantityStepper(
     qty: Int,
     onDecrement: () -> Unit,
@@ -452,60 +496,36 @@ fun QuantityStepper(
 ) {
     val canDecrement = qty > min
     val canIncrement = qty < max
-    val controlShape = RoundedCornerShape(WartegDimens.ControlRadius)
 
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(WartegDimens.StepperSpacing)
     ) {
-        Surface(
-            onClick = onDecrement,
+        QuantityStepperButton(
+            isIncrement = false,
             enabled = canDecrement,
-            modifier = Modifier.size(WartegDimens.MinTouchTarget),
-            shape = controlShape,
-            color = if (canDecrement) WartegColors.PaperCard else WartegColors.SandSurface,
-            border = BorderStroke(
-                1.dp,
-                if (canDecrement) WartegColors.EdgeMuted else WartegColors.RuleBorder
-            )
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Rounded.Remove,
-                    contentDescription = "Kurangi jumlah",
-                    tint = if (canDecrement) WartegColors.EspressoInk else WartegColors.EdgeMuted
-                )
-            }
-        }
+            contentDescription = "Kurangi jumlah",
+            onClick = onDecrement
+        )
 
         Text(
             text = qty.toString(),
-            style = MaterialTheme.typography.titleMedium.copy(
+            style = MaterialTheme.typography.titleSmall.copy(
                 fontWeight = FontWeight.Bold,
                 fontFeatureSettings = "tnum"
             ),
             color = WartegColors.EspressoInk,
             textAlign = TextAlign.Center,
-            modifier = Modifier.defaultMinSize(minWidth = 28.dp)
+            modifier = Modifier.defaultMinSize(minWidth = 26.dp)
         )
 
-        Surface(
-            onClick = onIncrement,
+        QuantityStepperButton(
+            isIncrement = true,
             enabled = canIncrement,
-            modifier = Modifier.size(WartegDimens.MinTouchTarget),
-            shape = controlShape,
-            color = if (canIncrement) WartegColors.TerracottaAccent else WartegColors.SandSurface,
-            border = if (canIncrement) null else BorderStroke(1.dp, WartegColors.RuleBorder)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = "Tambah jumlah",
-                    tint = if (canIncrement) Color.White else WartegColors.EdgeMuted
-                )
-            }
-        }
+            contentDescription = "Tambah jumlah",
+            onClick = onIncrement
+        )
     }
 }
 

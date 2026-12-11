@@ -318,6 +318,10 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON TABLE public.transaksi_pos, public.detail_transaksi_pos FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE public.transaksi_pos, public.detail_transaksi_pos TO service_role;
+GRANT ALL ON SEQUENCE public.transaksi_pos_id_seq, public.detail_transaksi_pos_id_seq TO service_role;
+
 GRANT EXECUTE ON FUNCTION public.buat_transaksi_pos(TEXT, TEXT, TEXT, INTEGER, TEXT, JSONB) TO anon, authenticated, service_role;
 
 NOTIFY pgrst, 'reload schema';

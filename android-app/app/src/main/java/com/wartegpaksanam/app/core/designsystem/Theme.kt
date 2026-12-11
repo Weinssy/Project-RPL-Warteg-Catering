@@ -17,6 +17,9 @@ object WartegDimens {
     val ControlRadius = 6.dp
     val CardRadius = 10.dp
     val MinTouchTarget = 48.dp
+    val StepperButtonSize = 32.dp
+    val StepperIconSize = 16.dp
+    val StepperSpacing = 4.dp
 }
 
 val WartegShapes = Shapes(
