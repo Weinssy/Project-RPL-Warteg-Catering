@@ -29,7 +29,7 @@ export async function fetchStoreConfig(supabase: SupabaseClient): Promise<StoreC
   const qrisRaw = map.qris_gambar || "qris_warteg.svg";
   const qrisUrl =
     (await resolveServerMediaUrl(supabase, qrisRaw, "qris")) ||
-    "/uploads/qris/qris_90ce220b97a92f248db3.jpg";
+    "/uploads/qris/qris_warteg.svg";
 
   return {
     qris_gambar: qrisRaw,

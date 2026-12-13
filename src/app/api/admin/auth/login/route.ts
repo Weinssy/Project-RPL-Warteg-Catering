@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { isAndroidClient, setAdminSessionCookie } from "@/lib/auth";
+import { setAdminSessionCookie } from "@/lib/auth";
 import { resolveMediaUrl } from "@/lib/media";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { AdminUser } from "@/lib/supabase/types";
@@ -46,7 +46,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       ok: true,
-      ...(isAndroidClient(request) ? { token: res.token } : {}),
       admin: {
         ...res.admin,
         foto_url: resolveMediaUrl(res.admin.foto, "admin") || "/uploads/1.jpeg",

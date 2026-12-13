@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="900" viewBox="0 0 1800 900">
+  <defs>
+    <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 1 1 L 11 6 L 1 11 z" fill="#1b3c53"/>
+    </marker>
+    <marker id="openArrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 10.5 6 L 1 10.5" fill="none" stroke="#1b3c53" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="inheritArrow" viewBox="0 0 16 16" refX="14" refY="8" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
+      <path d="M 1 2 L 14 8 L 1 14 z" fill="#ffffff" stroke="#1b3c53" stroke-width="1.8"/>
+    </marker>
+    <marker id="compDiamond" viewBox="0 0 18 12" refX="1" refY="6" markerWidth="14" markerHeight="10" orient="auto">
+      <path d="M 1 6 L 9 1 L 17 6 L 9 11 z" fill="#1b3c53"/>
+    </marker>
+    <marker id="cfOne" viewBox="0 0 14 14" refX="7" refY="7" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+      <line x1="7" y1="1" x2="7" y2="13" stroke="#1b3c53" stroke-width="2"/>
+      <line x1="11" y1="1" x2="11" y2="13" stroke="#1b3c53" stroke-width="2"/>
+    </marker>
+    <marker id="cfZeroOne" viewBox="0 0 20 14" refX="14" refY="7" markerWidth="16" markerHeight="12" orient="auto-start-reverse">
+      <circle cx="5" cy="7" r="3.5" fill="#ffffff" stroke="#1b3c53" stroke-width="1.8"/>
+      <line x1="13" y1="1" x2="13" y2="13" stroke="#1b3c53" stroke-width="2"/>
+    </marker>
+    <marker id="cfManyOpt" viewBox="0 0 24 16" refX="21" refY="8" markerWidth="18" markerHeight="14" orient="auto-start-reverse">
+      <circle cx="5" cy="8" r="3.5" fill="#ffffff" stroke="#1b3c53" stroke-width="1.7"/>
+      <path d="M 11 8 L 22 2 M 11 8 L 22 8 M 11 8 L 22 14" fill="none" stroke="#1b3c53" stroke-width="1.7"/>
+    </marker>
+    <marker id="cfManyReq" viewBox="0 0 22 16" refX="19" refY="8" markerWidth="17" markerHeight="14" orient="auto-start-reverse">
+      <line x1="7" y1="2" x2="7" y2="14" stroke="#1b3c53" stroke-width="1.8"/>
+      <path d="M 9 8 L 20 2 M 9 8 L 20 8 M 9 8 L 20 14" fill="none" stroke="#1b3c53" stroke-width="1.7"/>
+    </marker>
+    
+  </defs>
+  <rect width="1800" height="900" fill="#ffffff"/>
+  <rect x="300" y="40" width="1200" height="820" rx="8" fill="#ffffff" stroke="#2c4a62" stroke-width="2.8"/><text x="328" y="84" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="26" font-weight="800" fill="#1b3c53">Sistem Katering Warteg Pak Sanam</text>
+  <g transform="translate(140, 440)">
+    <circle cx="0" cy="-34" r="14" fill="#ffffff" stroke="#1b3c53" stroke-width="2.4"/>
+    <line x1="0" y1="-20" x2="0" y2="16" stroke="#1b3c53" stroke-width="2.4"/>
+    <line x1="-22" y1="-8" x2="22" y2="-8" stroke="#1b3c53" stroke-width="2.4"/>
+    <line x1="0" y1="16" x2="-18" y2="44" stroke="#1b3c53" stroke-width="2.4"/>
+    <line x1="0" y1="16" x2="18" y2="44" stroke="#1b3c53" stroke-width="2.4"/>
+    <text x="0" y="68" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="700" fill="#112233">Pelanggan</text>
+  </g>
+  <g transform="translate(1650, 310)">
+    <circle cx="0" cy="-34" r="14" fill="#ffffff" stroke="#1b3c53" stroke-width="2.4"/>
+    <line x1="0" y1="-20" x2="0" y2="16" stroke="#1b3c53" stroke-width="2.4"/>
+    <line x1="-22" y1="-8" x2="22" y2="-8" stroke="#1b3c53" stroke-width="2.4"/>
+    <line x1="0" y1="16" x2="-18" y2="44" stroke="#1b3c53" stroke-width="2.4"/>
+    <line x1="0" y1="16" x2="18" y2="44" stroke="#1b3c53" stroke-width="2.4"/>
+    <text x="0" y="68" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="700" fill="#112233">Admin</text>
+  </g>
+  <g transform="translate(1650, 710)">
+    <circle cx="0" cy="-34" r="14" fill="#ffffff" stroke="#1b3c53" stroke-width="2.4"/>
+    <line x1="0" y1="-20" x2="0" y2="16" stroke="#1b3c53" stroke-width="2.4"/>
+    <line x1="-22" y1="-8" x2="22" y2="-8" stroke="#1b3c53" stroke-width="2.4"/>
+    <line x1="0" y1="16" x2="-18" y2="44" stroke="#1b3c53" stroke-width="2.4"/>
+    <line x1="0" y1="16" x2="18" y2="44" stroke="#1b3c53" stroke-width="2.4"/>
+    <text x="0" y="68" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="700" fill="#112233">Owner</text>
+  </g><line x1="1650" y1="650" x2="1650" y2="395" stroke="#1b3c53" stroke-width="2.4" marker-end="url(#inheritArrow)"/><line x1="185" y1="435" x2="340" y2="200" stroke="#1b3c53" stroke-width="2.1"/><ellipse cx="500" cy="200" rx="160" ry="44" fill="#f4f7fa" stroke="#2c4a62" stroke-width="2.2"/><text x="500" y="194.8" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#112233">Melihat Katalog &amp;</text><text x="500" y="217.8" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#112233">Kuota Harian</text><line x1="185" y1="435" x2="340" y2="375" stroke="#1b3c53" stroke-width="2.1"/><ellipse cx="500" cy="375" rx="160" ry="44" fill="#f4f7fa" stroke="#2c4a62" stroke-width="2.2"/><text x="500" y="369.8" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#112233">Membuat Pesanan</text><text x="500" y="392.8" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#112233">Katering</text><line x1="185" y1="435" x2="340" y2="550" stroke="#1b3c53" stroke-width="2.1"/><ellipse cx="500" cy="550" rx="160" ry="44" fill="#f4f7fa" stroke="#2c4a62" stroke-width="2.2"/><text x="500" y="544.8" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#112233">Membayar &amp; Unggah</text><text x="500" y="567.8" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#112233">Bukti QRIS</text><line x1="185" y1="435" x2="340" y2="725" stroke="#1b3c53" stroke-width="2.1"/><ellipse cx="500" cy="725" rx="160" ry="44" fill="#f4f7fa" stroke="#2c4a62" stroke-width="2.2"/><text x="500" y="719.8" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#112233">Melihat Status Pesanan</text><text x="500" y="742.8" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#112233">&amp; Cetak Invoice</text><line x1="660" y1="375" x2="785" y2="375" stroke="#1b3c53" stroke-width="2" stroke-dasharray="7,5" marker-end="url(#openArrow)"/><text x="722" y="360" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-style="italic" fill="#4b5e6d">&lt;&lt;include&gt;&gt;</text><ellipse cx="905" cy="375" rx="120" ry="42" fill="#f4f7fa" stroke="#2c4a62" stroke-width="2.2"/><text x="905" y="369.95" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#112233">Validasi Kuota</text><text x="905" y="391.95" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#112233">&amp; Stok Harian</text><line x1="1605" y1="310" x2="1450" y2="130" stroke="#1b3c53" stroke-width="2.1"/><ellipse cx="1255" cy="130" rx="195" ry="38" fill="#f4f7fa" stroke="#2c4a62" stroke-width="2.2"/><text x="1255" y="135.95" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#112233">Login &amp; Kelola Profil</text><line x1="1605" y1="310" x2="1450" y2="235" stroke="#1b3c53" stroke-width="2.1"/><ellipse cx="1255" cy="235" rx="195" ry="40" fill="#f4f7fa" stroke="#2c4a62" stroke-width="2.2"/><text x="1255" y="229.95" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#112233">Mengelola Menu &amp;</text><text x="1255" y="251.95" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#112233">Ketersediaan Harian</text><line x1="1605" y1="310" x2="1450" y2="345" stroke="#1b3c53" stroke-width="2.1"/><ellipse cx="1255" cy="345" rx="195" ry="40" fill="#f4f7fa" stroke="#2c4a62" stroke-width="2.2"/><text x="1255" y="339.95" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#112233">Memeriksa &amp; Memverifikasi</text><text x="1255" y="361.95" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#112233">Pembayaran QRIS</text><line x1="1605" y1="310" x2="1450" y2="455" stroke="#1b3c53" stroke-width="2.1"/><ellipse cx="1255" cy="455" rx="195" ry="40" fill="#f4f7fa" stroke="#2c4a62" stroke-width="2.2"/><text x="1255" y="449.95" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#112233">Memperbarui Status</text><text x="1255" y="471.95" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#112233">Produksi Pesanan</text><line x1="1605" y1="310" x2="1450" y2="565" stroke="#1b3c53" stroke-width="2.1"/><ellipse cx="1255" cy="565" rx="195" ry="40" fill="#f4f7fa" stroke="#2c4a62" stroke-width="2.2"/><text x="1255" y="559.95" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#112233">Melihat Kalender Kuota</text><text x="1255" y="581.95" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#112233">&amp; Rekap Dapur</text><line x1="1605" y1="710" x2="1450" y2="685" stroke="#1b3c53" stroke-width="2.1"/><ellipse cx="1255" cy="685" rx="195" ry="40" fill="#f4f7fa" stroke="#2c4a62" stroke-width="2.2"/><text x="1255" y="679.95" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#112233">Mengelola Konfigurasi</text><text x="1255" y="701.95" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#112233">QRIS &amp; Toko</text><line x1="1605" y1="710" x2="1450" y2="790" stroke="#1b3c53" stroke-width="2.1"/><ellipse cx="1255" cy="790" rx="195" ry="40" fill="#f4f7fa" stroke="#2c4a62" stroke-width="2.2"/><text x="1255" y="784.95" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#112233">Mengelola Akun</text><text x="1255" y="806.95" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" font-weight="600" fill="#112233">Staf Admin</text>
+</svg>

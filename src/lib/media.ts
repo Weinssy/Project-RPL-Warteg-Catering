@@ -2,7 +2,7 @@ export type MediaCategory = "menu" | "qris" | "admin" | "bukti";
 
 const DEFAULT_FALLBACK: Record<Exclude<MediaCategory, "bukti">, string> = {
   menu: "/uploads/menu/ayam_goreng_sambal.jpg",
-  qris: "/uploads/qris/qris_90ce220b97a92f248db3.jpg",
+  qris: "/uploads/qris/qris_warteg.svg",
   admin: "/uploads/1.jpeg",
 };
 
@@ -38,8 +38,11 @@ export function resolveMediaUrl(
     return `/${raw}`;
   }
 
-  // Khusus qris_warteg.svg seed lama yang belum diganti di DB
-  if (category === "qris" && raw === "qris_warteg.svg") {
+  // Remap seed lama maupun file QRIS legacy ke aset QRIS resmi Warteg Pak Sanam
+  if (
+    category === "qris" &&
+    (raw === "qris_warteg.svg" || raw === "qris_90ce220b97a92f248db3.jpg")
+  ) {
     return DEFAULT_FALLBACK.qris;
   }
 

@@ -1,201 +1,188 @@
-# Sistem Informasi Pemesanan Katering Warteg Berbasis Web
+# Sistem Informasi Pemesanan Katering Warteg Pak Sanam Berbasis Web
 
-Proyek tugas akhir mata kuliah **Rekayasa Perangkat Lunak (RPL)** dengan tema **Bisnis & UMKM**. Sistem membantu pelanggan memesan katering nasi box untuk diambil langsung di warteg, serta membantu pengelola mengatur menu, kapasitas dapur, pembayaran, dan status pesanan.
+Proyek tugas akhir mata kuliah **Rekayasa Perangkat Lunak (RPL)** — **Kelompok 4** (Institut Teknologi dan Bisnis Ahmad Dahlan Jakarta) dengan tema **Bisnis & UMKM**. Sistem ini membantu pelanggan memesan pre-order katering nasi box untuk diambil mandiri (*self-pickup*) di **Warteg Pak Sanam**, serta membantu pengelola mengatur menu harian, kapasitas dapur 120 box/hari, verifikasi pembayaran QRIS, dan progres status pesanan.
 
-Proyek menerapkan tahapan **Software Development Life Cycle (SDLC)**: analisis kebutuhan, desain, implementasi, pengujian, dan evaluasi. Model pengembangan yang dicatat dalam dokumen proyek adalah **Waterfall**.
+Proyek menerapkan tahapan **Software Development Life Cycle (SDLC)** dengan model **Waterfall**: analisis kebutuhan, desain sistem (UML, ERD/CDM/PDM, antarmuka), implementasi, pengujian, dan evaluasi.
 
-[Buka demo web](https://weinssy.github.io/Project-RPL-Warteg-Catering/) · [Panduan pelanggan](https://weinssy.github.io/Project-RPL-Warteg-Catering/github-pages/cara-pemesanan.html)
+[Buka Aplikasi Web (Vercel)](https://project-rpl-warteg-catering.vercel.app/) · [Panduan Pemesanan](https://project-rpl-warteg-catering.vercel.app/cara-pemesanan) · [Panel Admin](https://project-rpl-warteg-catering.vercel.app/admin/login)
 
-> Status: prototipe akademik. Keberadaan kode tidak menyatakan seluruh fitur telah lolos pengujian. Status dokumen pendukung dicatat pada bagian dokumentasi tugas akhir.
+---
 
 ## Latar belakang dan tujuan
 
-Pemesanan katering membutuhkan pencatatan menu, jumlah box, jadwal pengambilan, dan pembayaran yang saling terhubung. Pencatatan yang terpisah menyulitkan pengelola mengetahui kapasitas dapur dan perkembangan pesanan.
+Pemesanan katering nasi box membutuhkan pencatatan menu, jumlah box, jadwal pengambilan, dan pembayaran yang saling terhubung. Pencatatan terpisah menyulitkan pengelola memantau kapasitas dapur harian dan progres verifikasi transfer.
 
 Tujuan pengembangan:
 
-- Menyediakan pemesanan katering melalui web tanpa registrasi pelanggan.
-- Membantu pengelola memantau kuota dan ketersediaan menu per tanggal.
-- Menyediakan alur unggah serta verifikasi bukti pembayaran QRIS.
-- Menyediakan status pesanan, nota, dan invoice bagi pelanggan.
-- Mendokumentasikan pengembangan dan pengujian sesuai ketentuan tugas akhir RPL.
+- Menyediakan pemesanan katering melalui web tanpa registrasi atau login pelanggan (*guest checkout*).
+- Membantu pengelola memantau kuota dapur (maksimum 120 box/tanggal) serta ketersediaan dan stok menu per tanggal.
+- Menyediakan alur pembayaran QRIS statis, unggah bukti transfer, dan verifikasi pembayaran oleh admin.
+- Menyediakan pengecekan status pesanan via nomor WhatsApp, invoice siap cetak, serta tautan konfirmasi WhatsApp otomatis.
+- Mendokumentasikan desain sistem (UML, ERD/CDM/PDM), implementasi, dan pengujian sesuai ketentuan tugas akhir RPL.
 
-## Aktor dan ruang lingkup
+---
+
+## Profil mitra dan ruang lingkup
+
+- **Nama Mitra:** Warteg Pak Sanam
+- **Alamat Operasional:** Jalan BDN 1 Cilandak Barat, Jakarta Selatan
+- **Kontak WhatsApp:** 0857-8342-3626 (`6285783423626`)
+- **Ruang Lingkup:** Pemesanan pre-order katering nasi box berbasis web dengan pengambilan mandiri (*self-pickup*). Pengiriman kurir, perhitungan ongkos kirim, integrasi GPS/peta, dan modul kasir harian (*POS*) berada di luar ruang lingkup sistem.
+
+### Aktor utama
 
 | Aktor | Kegiatan utama |
 | --- | --- |
-| Pelanggan | Memilih menu, mengisi data pemesanan, membayar, mengunggah bukti, dan memeriksa status. |
-| Admin | Mengelola menu harian, memeriksa pesanan, memverifikasi pembayaran, memperbarui status, dan melihat rekap. |
-| Owner | Mengelola operasional serta pengaturan QRIS dan akun staf pada halaman yang disediakan. |
+| **Pelanggan** | Melihat katalog menu & sisa kuota harian, melakukan checkout tanpa akun, membayar via QRIS statis & mengunggah bukti transfer, memantau status pesanan, serta mencetak invoice. |
+| **Admin** | Login & mengelola profil, mengatur menu & ketersediaan harian, memeriksa dan memverifikasi bukti pembayaran (terima/tolak), memperbarui status dapur (`Menunggu Konfirmasi` → `Sedang Dimasak` → `Siap Diambil` → `Selesai`), dan melihat kalender kuota serta rekap dapur. |
+| **Owner** | Mewarisi seluruh hak akses Admin ditambah pengelolaan pengaturan QRIS statis/merchant dan manajemen akun staf admin. |
 
-Ruang lingkup utama adalah **pemesanan katering dengan pengambilan mandiri (self-pickup)**. Pengiriman, kurir, dan ongkos kirim tidak termasuk ruang lingkup. Pembatasan akses setiap peran tetap perlu diverifikasi pada backend/database.
+---
 
-## Fitur yang tersedia dalam kode
+## Fitur sistem
 
-### Pelanggan
+### Sisi Pelanggan
+- **Katalog Menu & Cek Kuota (`/`):** Pemilihan tanggal pengambilan (`H+1` s.d. `H+30`), indikator sisa kuota dari 120 box/hari, filter kategori, dan keranjang belanja persisten.
+- **Checkout (`/` → `/checkout`):** Validasi nama (bebas angka), nomor WhatsApp (10–15 digit), tanggal, jam ambil (`09.00–19.00 WIB`), minimum 10 box utama, serta perhitungan otomatis voucher diskon 5% untuk pesanan mulai 80 box.
+- **Pembayaran QRIS (`/pembayaran`):** Menampilkan kode pesanan (`WRT-YYYYMMDD-XXX`), nominal bersih, batas waktu bayar, gambar QRIS statis Warteg Pak Sanam, unggah bukti transfer ke Supabase Storage privat, dan tombol konfirmasi WhatsApp.
+- **Cek Status (`/cek-status`):** Pencarian daftar pesanan cukup menggunakan nomor WhatsApp (+ kode pesanan opsional) untuk memantau status bayar, alasan penolakan (bila ditolak), dan progres dapur.
+- **Invoice (`/invoice`):** Lembar rincian pesanan siap cetak/simpan PDF (`window.print()`); nota fisik asli diserahkan saat pengambilan di warteg.
+- **Cara Pemesanan (`/cara-pemesanan`):** Panduan 7 langkah pemesanan katering.
 
-- Katalog menu dan pemilihan jumlah pesanan.
-- Informasi kuota berdasarkan tanggal pengambilan.
-- Checkout: nama, nomor WhatsApp, tanggal, jam, dan catatan.
-- Pembayaran QRIS statis dan unggah bukti pembayaran.
-- Pengecekan status pembayaran dan persiapan pesanan.
-- Nota digital, invoice dengan tampilan cetak, dan tautan WhatsApp.
+### Sisi Pengelola (Admin & Owner)
+- **Autentikasi (`/admin/login`):** Login staf dengan verifikasi bcrypt (`pgcrypto`) di database dan sesi `HttpOnly` secure cookie (`warteg_admin_session`) yang dilindungi `src/middleware.ts`.
+- **Dashboard Operasional (`/admin`):** Ringkasan kuota harian 120 box, jumlah pesanan menunggu verifikasi, total menu tersedia, dan daftar pesanan terbaru.
+- **Verifikasi Pembayaran (`/admin/verifikasi`):** Pratinjau bukti transfer asli melalui Signed URL Supabase Storage dengan aksi **Setujui Lunas** atau **Tolak Bukti** (wajib alasan) serta pencatatan otomatis ke `verifikasi_log`.
+- **Daftar Pemesan (`/admin/pemesan`):** Pencarian/filter pesanan, pembaruan status produksi dapur hingga `Selesai`, dan tombol kirim notifikasi WhatsApp otomatis ke pelanggan.
+- **Kalender Kuota & Rekap Dapur (`/admin/rekap`):** Kalender beban produksi bulanan dan rekap kebutuhan masak per menu per tanggal.
+- **Menu Harian & Tambah Menu (`/admin/menu-harian`, `/admin/tambah-menu`):** Penjadwalan ketersediaan, pengaturan harga/stok harian, dan penambahan menu beserta unggah foto.
+- **Pengaturan QRIS & Kelola Akun (`/admin/qris`, `/admin/akun` — khusus Owner):** Pengelolaan nama merchant, NMID, instruksi pembayaran, batas bayar, unggah poster QRIS, dan pembuatan/penghapusan akun staf.
+- **Profil Saya (`/admin/profil`):** Pembaruan biodata, foto profil, dan kata sandi staf.
 
-### Pengelola
+---
 
-- Halaman login dan dashboard ringkasan operasional.
-- Pengelolaan menu, foto, harga, stok, dan ketersediaan harian.
-- Daftar pemesan serta rekap kebutuhan menu.
-- Persetujuan atau penolakan bukti pembayaran.
-- Pembaruan status persiapan pesanan.
-- Halaman pengaturan QRIS, akun staf, dan profil.
-
-## Aturan bisnis proyek
-
-Aturan berikut merupakan spesifikasi yang dipilih tim, bukan ketentuan fitur wajib dari dosen:
+## Aturan bisnis utama
 
 | Aturan | Ketentuan |
 | --- | --- |
-| Akun pelanggan | Pemesanan tanpa registrasi atau login. |
-| Minimum pesanan | 10 box per transaksi. |
-| Kapasitas katering | Maksimum 120 box per tanggal pengambilan. |
-| Jadwal pengambilan | Mulai besok sampai 30 hari ke depan, pukul 09.00–19.00 WIB. |
-| Pengambilan | Pelanggan mengambil pesanan langsung di warteg. |
-| Pembayaran utama | QRIS statis; nominal dimasukkan pelanggan sesuai tagihan, lalu bukti diunggah. |
-| Verifikasi | Admin menyetujui atau menolak bukti pembayaran. |
-| Promo versi web | Potongan 5% untuk pesanan minimal 80 box, sesuai konfigurasi GitHub Pages. |
+| Akun pelanggan | Pemesanan tanpa registrasi atau login (*guest checkout*). |
+| Validasi nama | Minimal 2 karakter dan tidak boleh mengandung angka. |
+| Minimum pesanan | 10 box utama (`paket a/b/c` atau `nasi`) per transaksi. |
+| Kapasitas katering | Maksimum 120 box per tanggal pengambilan dengan *row-locking* (`FOR UPDATE`) pada tabel `kuota_harian`. |
+| Jadwal pengambilan | Mulai besok (`H+1`) sampai 30 hari ke depan (`H+30`), pukul `09.00–19.00 WIB` (`Asia/Jakarta`). |
+| Pengambilan | Pengambilan mandiri (*self-pickup*) langsung di Warteg Pak Sanam beserta penyerahan nota fisik. |
+| Pembayaran utama | QRIS statis; nominal dimasukkan pelanggan sesuai tagihan bersih, lalu bukti transfer diunggah dan diverifikasi admin. |
+| Voucher diskon | Potongan otomatis **5%** dari subtotal untuk pesanan minimal **80 box utama** dalam satu transaksi. |
+| Kedaluwarsa otomatis | Vercel Cron (`/api/cron/expire-orders`) membatalkan pesanan yang melewati batas waktu bayar dan membebaskan kuota 120 box. |
 
-Kode transaksi memuat penguncian kuota per tanggal untuk menangani pesanan bersamaan. Efektivitasnya perlu dibuktikan melalui pengujian konkurensi pada database yang digunakan.
+---
 
 ## Teknologi dan struktur repositori
 
-| Varian | Frontend | Backend dan penyimpanan |
-| --- | --- | --- |
-| **Produksi (Vercel — Root)** | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4 | Next.js Route Handlers (`/api/*`), Middleware + HttpOnly Cookie Auth, Vercel Cron (`sin1`), Supabase PostgreSQL (RPC transaksi kuota 120 box & RLS ketat) + Supabase Storage. |
-| **Arsip Lokal (`warteg/warteg/`)** | HTML, CSS, JavaScript | PHP Native, MySQLi, MySQL. |
+- **Frontend & Full-Stack Framework:** Next.js 15 (App Router), React 19, TypeScript 5, Tailwind CSS v4, Zod.
+- **Backend & Keamanan:** Next.js Route Handlers (`/api/*`), Middleware proteksi rute `/admin/*` berbasis `HttpOnly` cookie, Vercel Cron (`sin1`).
+- **Database & Storage:** Supabase PostgreSQL (10 tabel inti, Row Level Security ketat, fungsi RPC `SECURITY DEFINER` dengan penguncian baris `kuota_harian`) dan Supabase Storage (`bukti-bayar` privat, `menu-images`, `qris`, `admin-avatars`).
+- **Pengujian Otomatis:** Vitest (`tests/business-rules.test.ts`).
 
 ```text
 .
-├── next.config.ts              # Konfigurasi Next.js, security headers, & legacy redirects
-├── vercel.json                 # Konfigurasi Vercel (region sin1 & cron auto-expire)
-├── .env.example                # Template environment variables (Supabase & Cron Secret)
-├── public/uploads/             # Aset gambar bawaan menu, QRIS, & avatar
+├── next.config.ts                       # Konfigurasi Next.js, security headers, & redirects
+├── vercel.json                          # Konfigurasi Vercel (region sin1 & cron auto-expire)
+├── .env.example                         # Template environment variables (Supabase & Cron Secret)
+├── public/uploads/                      # Aset gambar bawaan menu, QRIS Warteg Pak Sanam, & avatar
 ├── supabase/
-│   ├── supabase_setup.sql      # Skema PostgreSQL, RPC transaksi 120 box, & seed awal
+│   ├── supabase_setup.sql               # Skema 10 tabel PostgreSQL, RPC transaksi, & seed awal
 │   └── migrations/
 │       └── 20261209_vercel_hardening.sql  # RLS ketat pesanan, Storage buckets, & bulk auto-expire
 ├── src/
-│   ├── middleware.ts           # Proteksi rute /admin/* berbasis HttpOnly cookie
-│   ├── lib/                    # Aturan bisnis, format, WhatsApp, auth, & Supabase server client
-│   ├── context/                # CartContext (persistensi keranjang + tanggal pengambilan)
-│   ├── components/             # Komponen UI Pelanggan & AdminShell
+│   ├── middleware.ts                    # Proteksi rute /admin/* berbasis HttpOnly cookie
+│   ├── lib/                             # Aturan bisnis, format, WhatsApp, auth, media, & Supabase server
+│   ├── context/                         # CartContext (persistensi keranjang & tanggal pengambilan)
+│   ├── components/                      # Komponen UI Pelanggan & AdminShell
 │   └── app/
-│       ├── (customer)/         # /, /checkout, /pembayaran, /cek-status, /invoice, /cara-pemesanan
-│       ├── admin/              # /admin/login dan dashboard /admin/*
-│       └── api/                # Route Handlers Pelanggan, Admin/Owner, Upload Storage, & Cron
+│       ├── (customer)/                  # /, /checkout, /pembayaran, /cek-status, /invoice, /cara-pemesanan
+│       ├── admin/                       # /admin/login dan dashboard /admin/*
+│       └── api/                         # Route Handlers Pelanggan, Admin/Owner, Upload, & Cron
 ├── tests/
-│   └── business-rules.test.ts  # Pengujian otomatis Vitest (TC-01 s/d TC-09)
-├── warteg/warteg/              # Arsip prototipe PHP Native + MySQL (lokal)
-├── docs/                       # Mockup desain UI & catatan audit teknis
-└── context.md                  # Catatan kebutuhan dan arsitektur proyek
+│   └── business-rules.test.ts           # Pengujian otomatis Vitest (TC-01 s/d TC-09 & keamanan media/WA)
+├── docs/
+│   ├── diagrams/                        # Sumber & gambar UML (Use Case, Class, Sequence, Activity) & ERD/CDM/PDM
+│   ├── designs/                         # Mockup desain UI
+│   └── audits/                          # Catatan audit teknis prototipe sebelumnya
+└── context.md                           # Dokumen baseline arsitektur, aturan bisnis, & matriks pengujian
 ```
+
+> Catatan arsip: Eksperimen di luar ruang lingkup pengumpulan (prototipe PHP lokal, aplikasi Android uji coba, dan modul Fast POS) diarsipkan terpisah pada branch Git `archive/android-pos-php`.
+
+---
 
 ## Menjalankan aplikasi
 
-### Produksi / Lokal — Next.js + Vercel + Supabase
-
 1. Salin `.env.example` menjadi `.env.local`, lalu isi `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, dan `CRON_SECRET`.
-2. Di **Supabase SQL Editor**, pastikan `supabase/supabase_setup.sql` sudah dijalankan, lalu jalankan migrasi keamanan & Storage `supabase/migrations/20261209_vercel_hardening.sql`.
+2. Di **Supabase SQL Editor**, jalankan `supabase/supabase_setup.sql`, dilanjutkan `supabase/migrations/20261209_vercel_hardening.sql`.
 3. Instal dependensi dan jalankan server pengembangan:
    ```bash
    npm install
    npm run dev
    ```
-4. Buka `http://localhost:3000` (panel admin di `http://localhost:3000/admin/login`).
-5. Jalankan pengujian otomatis aturan bisnis & build produksi:
+4. Buka `http://localhost:3000` (panel pengelola di `http://localhost:3000/admin/login`).
+5. Jalankan pengujian otomatis, pemeriksaan tipe, dan build produksi:
    ```bash
    npm test
    npm run typecheck
    npm run build
    ```
-6. **Deploy ke Vercel:** Impor repositori ini di dashboard Vercel (Framework Preset: **Next.js**, Root Directory: `.`), masukkan seluruh Environment Variables dari `.env.example`, lalu klik **Deploy**. Vercel otomatis mengaktifkan region `sin1` (Singapura) dan jadwal Cron `/api/cron/expire-orders`.
+6. **Deploy ke Vercel:** Hubungkan repositori di dashboard Vercel (Framework Preset: **Next.js**, Root Directory: `.`), isi Environment Variables dari `.env.example`, lalu deploy. Vercel otomatis mengaktifkan region `sin1` (Singapura) dan jadwal Cron `/api/cron/expire-orders`.
 
-### PHP dan MySQL lokal
-
-1. Siapkan PHP dengan ekstensi MySQLi, MySQL, dan web server, misalnya Laragon.
-2. Salin isi `warteg/warteg/` ke direktori web server, misalnya `C:\laragon\www\warteg`.
-3. Impor `database/schema.sql`, lalu jalankan migrasi yang diperlukan sesuai [panduan lokal](warteg/warteg/README.md). Seed demo bersifat opsional.
-4. Sesuaikan koneksi pada `config/koneksi.php` dan identitas toko pada `config/app.php`.
-5. Buka `http://localhost/warteg/`.
-
-Identitas toko pada kedua varian belum sepenuhnya seragam: versi GitHub Pages menggunakan Warteg Pak Sanam, sedangkan konfigurasi PHP masih memuat Warung Mas Alif. Samakan konfigurasi sebelum mengambil screenshot laporan atau melakukan presentasi.
+---
 
 ## Pengujian sistem
 
-Pengujian black-box membandingkan masukan pengguna dengan keluaran yang diharapkan. Skrip tersedia pada [folder pengujian lokal](warteg/warteg/tests/), antara lain:
+Pengujian dilakukan menggunakan metode **Black-Box Testing** dan pengujian unit otomatis berbasis **Vitest** pada [tests/business-rules.test.ts](tests/business-rules.test.ts):
 
-| Area | Contoh skrip |
-| --- | --- |
-| Kuota dan minimum pesanan | `uji_kuota.php` |
-| Stok menu | `uji_stok_menu.php` |
-| Validasi nama | `uji_validasi_nama.php` |
-| Alur pemesanan pelanggan | `uji_pemesanan_pelanggan.php` |
-| QRIS dan verifikasi manual | `uji_qris_statis.php`, `uji_http_admin_verifikasi.php` |
-| Unggah bukti | `uji_http_upload_bukti.php` |
-| Tampilan halaman PHP | `uji_smoke_render.php` |
+| Test ID | Area Pengujian | Metode | Status |
+| --- | --- | --- | --- |
+| **TC-01 – TC-02** | Validasi batas minimum pesanan (9 box ditolak, 10 box diterima) | Vitest otomatis (`business-rules.test.ts`) | Lulus |
+| **TC-03** | Validasi rentang tanggal pengambilan `H+1` s.d. `H+30` (`Asia/Jakarta`) & jam `09.00–19.00 WIB` | Vitest otomatis (`business-rules.test.ts`) | Lulus |
+| **TC-04 – TC-05** | Validasi kapasitas dapur 120 box/hari (over-quota ditolak, pas 120 diterima) | Vitest otomatis (`business-rules.test.ts`) | Lulus |
+| **TC-06 – TC-08** | Skema voucher diskon 5% (`>= 80 box` mendapat potongan 5%, `< 80 box` diskon Rp 0) | Vitest otomatis (`business-rules.test.ts`) | Lulus |
+| **TC-09** | Validasi nama pemesan (menolak input mengandung angka) & normalisasi WhatsApp | Vitest otomatis (`business-rules.test.ts`) | Lulus |
+| **TC-10** | Verifikasi bukti pembayaran QRIS oleh Admin, perubahan status Lunas, & cetak invoice | Pengujian fungsional end-to-end | Perlu bukti screenshot terbaru |
 
-Jalankan pada database uji setelah membaca prasyarat masing-masing skrip. Sebagian skrip membuat atau menghapus data uji; tes HTTP membutuhkan server aktif. Tes PHP tidak membuktikan perilaku varian Supabase.
-
-Laporan pengujian perlu mencatat ID kasus, fitur, input, hasil yang diharapkan, hasil aktual, status lulus/gagal, tanggal, lingkungan, dan bukti. Keberadaan skrip atau status dalam catatan proyek belum menggantikan bukti eksekusi terkini.
+---
 
 ## Dokumentasi tugas akhir RPL
-
-README ini merupakan pengantar repositori dan tidak menggantikan laporan akhir PDF. Mengacu pada ketentuan tugas akhir, laporan disusun dengan struktur berikut:
-
-1. Cover dan identitas kelompok; kata pengantar opsional; daftar isi.
-2. **Bab I – Pendahuluan:** latar belakang, rumusan masalah, tujuan, dan manfaat.
-3. **Bab II – Analisis Kebutuhan Sistem:** deskripsi sistem, kebutuhan fungsional/nonfungsional, spesifikasi aktor; jelaskan ruang lingkup dan model SDLC yang dipilih.
-4. **Bab III – Desain Sistem:** DFD atau UML, ERD, dan desain antarmuka.
-5. **Bab IV – Implementasi:** teknologi, cuplikan kode yang relevan, dan tampilan sistem.
-6. **Bab V – Pengujian Sistem:** metode, skenario, hasil aktual, dan evaluasi.
-7. **Bab VI – Kesimpulan dan Saran.**
-8. Daftar pustaka dan lampiran: user manual, log aktivitas, screenshot, serta bukti revisi.
 
 ### Status kelengkapan di repositori
 
 | Komponen | Status |
 | --- | --- |
-| Kode aplikasi dan skema database | Tersedia dalam dua varian. |
-| Catatan kebutuhan dan arsitektur | Tersedia di [context.md](context.md); perlu dirapikan ke laporan. |
-| Prototipe antarmuka | Tersedia di [docs/designs](docs/designs/). |
-| DFD/UML dan ERD formal | Belum ditemukan sebagai dokumen terpisah. |
-| Skrip dan catatan pengujian | Tersedia; hasil eksekusi terkini perlu dilampirkan. |
-| Laporan akhir PDF Bab I–VI | Belum ditemukan di repositori. |
-| Video demo 3–5 menit atau user manual | Panduan pelanggan dan instalasi tersedia; panduan seluruh peran atau video perlu dilengkapi. |
-| Pembagian peran, NIM, dan log aktivitas anggota | Perlu dilengkapi. |
-| Bukti evaluasi dosen dan revisi | Perlu dilampirkan. |
+| Kode aplikasi Web & skema database (Next.js + Supabase) | Tersedia dan terverifikasi (`npm test`, `typecheck`, `build`). |
+| Catatan kebutuhan dan arsitektur | Tersedia di [context.md](context.md). |
+| Diagram UML (Use Case, Class, Sequence, Activity) & ERD/CDM/PDM | Tersedia di [docs/diagrams](docs/diagrams/). |
+| Prototipe & referensi desain antarmuka | Tersedia di [docs/designs](docs/designs/). |
+| Pengujian otomatis aturan bisnis (Vitest) | Tersedia di [tests/business-rules.test.ts](tests/business-rules.test.ts). |
+| Laporan akhir PDF Bab I–VI | Disiapkan terpisah untuk pengumpulan UAS. |
+| Video demo 3–5 menit / user manual | Panduan pelanggan tersedia di `/cara-pemesanan`; video demo disiapkan untuk UAS. |
+| Pembagian peran anggota kelompok | NIM sudah terisi; kolom peran siap dilengkapi kelompok. |
 
 ### Tahapan presentasi dan pengumpulan
 
-| Pertemuan | Materi yang disiapkan |
+| Pertemuan | Materi |
 | --- | --- |
-| 5 | Analisis kebutuhan dan SDLC, deskripsi sistem, kebutuhan fungsional/nonfungsional, aktor, dan ruang lingkup. |
-| 11 | DFD atau UML, ERD, serta wireframe/prototipe antarmuka. |
-| 13–15 | Demo sistem berjalan dan hasil pengujian black-box. |
-| 16 / UAS | Laporan akhir, video demo atau user manual, dokumentasi pengujian, dan bukti revisi dari evaluasi sebelumnya. |
+| 5 | Analisis kebutuhan & SDLC, deskripsi sistem, kebutuhan fungsional/nonfungsional, aktor, dan ruang lingkup. |
+| 11 | UML (Use Case, Class, Sequence, Activity), ERD/CDM/PDM, dan desain antarmuka. |
+| 13–15 | Demo sistem web berjalan dan hasil pengujian black-box. |
+| 16 / UAS | Laporan akhir PDF Bab I–VI, video demo/user manual, dokumentasi pengujian, dan bukti revisi. |
 
-Laporan dan video demo/user manual dikumpulkan sebelum UAS melalui kanal yang ditentukan dosen. Presentasi wajib dilaksanakan. Persetujuan judul dan pelaksanaan presentasi belum dibuktikan oleh isi repositori ini.
+---
 
-## Tim pengembang
+## Tim pengembang — Kelompok 4
 
-| Nama | NIM | Peran utama dan tugas |
-| --- | --- | --- |
-| Rifa Zam Zami | Belum dicantumkan | Belum dicantumkan |
-| Muhammad Arman Kurniawan | Belum dicantumkan | Belum dicantumkan |
-| Alif Arya | Belum dicantumkan | Belum dicantumkan |
-| Rizka Nanda Suncaesaria | Belum dicantumkan | Belum dicantumkan |
-| Navitasari | Belum dicantumkan | Belum dicantumkan |
-
-Nama tim dan pembagian peran perlu diisi sesuai kesepakatan kelompok. Setiap anggota harus memiliki peran berbeda, dicantumkan pada laporan serta presentasi, dan memahami keseluruhan sistem. Contoh peran pada ketentuan tugas adalah System Analyst, UI/UX Designer, Programmer, serta Tester & Documentator; jumlah anggota mengikuti pembagian dosen.
-
-Kontribusi individu perlu didukung log aktivitas dan penjelasan saat presentasi. Riwayat commit dapat menjadi salah satu bukti pendukung. Catat juga referensi kode, aset, dan pustaka yang digunakan agar sumbernya dapat ditelusuri.
+| No | Nama | NIM | Peran utama dan tugas |
+| --- | --- | --- | --- |
+| 1 | Alif Arya | 2457201041 | *(Isi peran kelompok, mis. System Analyst / UI-UX Designer / Programmer / Tester & Documentator)* |
+| 2 | Muhammad Arman Kurniawan | 2457201007 | *(Isi peran kelompok)* |
+| 3 | Rifa Zam Zami | 2457201014 | *(Isi peran kelompok)* |
+| 4 | Rizka Nanda Suncaesaria | 2457201011 | *(Isi peran kelompok)* |
+| 5 | Navitasari | 2457201018 | *(Isi peran kelompok)* |

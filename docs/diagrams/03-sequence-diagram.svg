@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="980" viewBox="0 0 1800 980">
+  <defs>
+    <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 1 1 L 11 6 L 1 11 z" fill="#1b3c53"/>
+    </marker>
+    <marker id="openArrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 10.5 6 L 1 10.5" fill="none" stroke="#1b3c53" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="inheritArrow" viewBox="0 0 16 16" refX="14" refY="8" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
+      <path d="M 1 2 L 14 8 L 1 14 z" fill="#ffffff" stroke="#1b3c53" stroke-width="1.8"/>
+    </marker>
+    <marker id="compDiamond" viewBox="0 0 18 12" refX="1" refY="6" markerWidth="14" markerHeight="10" orient="auto">
+      <path d="M 1 6 L 9 1 L 17 6 L 9 11 z" fill="#1b3c53"/>
+    </marker>
+    <marker id="cfOne" viewBox="0 0 14 14" refX="7" refY="7" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+      <line x1="7" y1="1" x2="7" y2="13" stroke="#1b3c53" stroke-width="2"/>
+      <line x1="11" y1="1" x2="11" y2="13" stroke="#1b3c53" stroke-width="2"/>
+    </marker>
+    <marker id="cfZeroOne" viewBox="0 0 20 14" refX="14" refY="7" markerWidth="16" markerHeight="12" orient="auto-start-reverse">
+      <circle cx="5" cy="7" r="3.5" fill="#ffffff" stroke="#1b3c53" stroke-width="1.8"/>
+      <line x1="13" y1="1" x2="13" y2="13" stroke="#1b3c53" stroke-width="2"/>
+    </marker>
+    <marker id="cfManyOpt" viewBox="0 0 24 16" refX="21" refY="8" markerWidth="18" markerHeight="14" orient="auto-start-reverse">
+      <circle cx="5" cy="8" r="3.5" fill="#ffffff" stroke="#1b3c53" stroke-width="1.7"/>
+      <path d="M 11 8 L 22 2 M 11 8 L 22 8 M 11 8 L 22 14" fill="none" stroke="#1b3c53" stroke-width="1.7"/>
+    </marker>
+    <marker id="cfManyReq" viewBox="0 0 22 16" refX="19" refY="8" markerWidth="17" markerHeight="14" orient="auto-start-reverse">
+      <line x1="7" y1="2" x2="7" y2="14" stroke="#1b3c53" stroke-width="1.8"/>
+      <path d="M 9 8 L 20 2 M 9 8 L 20 8 M 9 8 L 20 14" fill="none" stroke="#1b3c53" stroke-width="1.7"/>
+    </marker>
+    
+  </defs>
+  <rect width="1800" height="980" fill="#ffffff"/>
+  <line x1="135" y1="126" x2="135" y2="955" stroke="#4b5e6d" stroke-width="1.8" stroke-dasharray="7,6"/><line x1="470" y1="126" x2="470" y2="955" stroke="#4b5e6d" stroke-width="1.8" stroke-dasharray="7,6"/><line x1="880" y1="126" x2="880" y2="955" stroke="#4b5e6d" stroke-width="1.8" stroke-dasharray="7,6"/><line x1="1375" y1="126" x2="1375" y2="955" stroke="#4b5e6d" stroke-width="1.8" stroke-dasharray="7,6"/><line x1="1675" y1="126" x2="1675" y2="955" stroke="#4b5e6d" stroke-width="1.8" stroke-dasharray="7,6"/><g transform="translate(135, 55)">
+      <circle cx="0" cy="-24" r="11" fill="#ffffff" stroke="#1b3c53" stroke-width="2"/>
+      <line x1="0" y1="-13" x2="0" y2="10" stroke="#1b3c53" stroke-width="2"/>
+      <line x1="-15" y1="-5" x2="15" y2="-5" stroke="#1b3c53" stroke-width="2"/>
+      <line x1="0" y1="10" x2="-12" y2="27" stroke="#1b3c53" stroke-width="2"/>
+      <line x1="0" y1="10" x2="12" y2="27" stroke="#1b3c53" stroke-width="2"/>
+      <rect x="-72" y="34" width="144" height="32" rx="4" fill="#1b3c53"/>
+      <text x="0" y="55" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#ffffff">:Pelanggan</text>
+    </g><g transform="translate(470, 46)">
+      <rect x="-125" y="0" width="250" height="62" rx="6" fill="#1b3c53"/>
+      <text x="0" y="27" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#ffffff">Web Katering</text>
+      <text x="0" y="49" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" fill="#d9e5f0">(Next.js Frontend)</text>
+    </g><g transform="translate(880, 46)">
+      <rect x="-125" y="0" width="250" height="62" rx="6" fill="#1b3c53"/>
+      <text x="0" y="27" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#ffffff">Next.js API</text>
+      <text x="0" y="49" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" fill="#d9e5f0">(/api/* Route Handlers)</text>
+    </g><g transform="translate(1375, 46)">
+      <rect x="-125" y="0" width="250" height="62" rx="6" fill="#1b3c53"/>
+      <text x="0" y="27" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="16" font-weight="700" fill="#ffffff">Supabase</text>
+      <text x="0" y="49" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" fill="#d9e5f0">(PostgreSQL RPC &amp; Storage)</text>
+    </g><g transform="translate(1675, 55)">
+      <circle cx="0" cy="-24" r="11" fill="#ffffff" stroke="#1b3c53" stroke-width="2"/>
+      <line x1="0" y1="-13" x2="0" y2="10" stroke="#1b3c53" stroke-width="2"/>
+      <line x1="-15" y1="-5" x2="15" y2="-5" stroke="#1b3c53" stroke-width="2"/>
+      <line x1="0" y1="10" x2="-12" y2="27" stroke="#1b3c53" stroke-width="2"/>
+      <line x1="0" y1="10" x2="12" y2="27" stroke="#1b3c53" stroke-width="2"/>
+      <rect x="-72" y="34" width="144" height="32" rx="4" fill="#1b3c53"/>
+      <text x="0" y="55" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="700" fill="#ffffff">:Admin</text>
+    </g><g>
+      <rect x="55" y="144" width="1385" height="224" rx="4" fill="rgba(244,247,250,0.45)" stroke="#2c4a62" stroke-width="1.6"/>
+      <polygon points="55,144 278.79999999999995,144 278.79999999999995,164 266.79999999999995,174 55,174" fill="#edf2f7" stroke="#2c4a62" stroke-width="1.6"/>
+      <text x="67" y="164" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="800" fill="#1b3c53">1. Pemesanan &amp; Checkout</text>
+    </g><g>
+      <rect x="55" y="382" width="1385" height="146" rx="4" fill="rgba(244,247,250,0.45)" stroke="#2c4a62" stroke-width="1.6"/>
+      <polygon points="55,382 364.8,382 364.8,402 352.8,412 55,412" fill="#edf2f7" stroke="#2c4a62" stroke-width="1.6"/>
+      <text x="67" y="402" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="800" fill="#1b3c53">2. Pembayaran QRIS &amp; Unggah Bukti</text>
+    </g><g>
+      <rect x="395" y="542" width="1350" height="316" rx="4" fill="rgba(244,247,250,0.45)" stroke="#2c4a62" stroke-width="1.6"/>
+      <polygon points="395,542 722,542 722,562 710,572 395,572" fill="#edf2f7" stroke="#2c4a62" stroke-width="1.6"/>
+      <text x="407" y="562" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="800" fill="#1b3c53">3. Verifikasi Pembayaran &amp; Produksi</text>
+    </g><rect x="463" y="194" width="14" height="161" fill="#ffffff" stroke="#1b3c53" stroke-width="1.6"/><rect x="873" y="226" width="14" height="104" fill="#ffffff" stroke="#1b3c53" stroke-width="1.6"/><rect x="1368" y="256" width="14" height="42" fill="#ffffff" stroke="#1b3c53" stroke-width="1.6"/><rect x="463" y="430" width="14" height="84" fill="#ffffff" stroke="#1b3c53" stroke-width="1.6"/><rect x="873" y="456" width="14" height="48" fill="#ffffff" stroke="#1b3c53" stroke-width="1.6"/><rect x="1368" y="478" width="14" height="20" fill="#ffffff" stroke="#1b3c53" stroke-width="1.6"/><rect x="1668" y="584" width="14" height="248" fill="#ffffff" stroke="#1b3c53" stroke-width="1.6"/><rect x="463" y="590" width="14" height="236" fill="#ffffff" stroke="#1b3c53" stroke-width="1.6"/><rect x="873" y="608" width="14" height="218" fill="#ffffff" stroke="#1b3c53" stroke-width="1.6"/><rect x="1368" y="686" width="14" height="138" fill="#ffffff" stroke="#1b3c53" stroke-width="1.6"/><g>
+      <rect x="495" y="628" width="1225" height="214" rx="4" fill="rgba(255,255,255,0.4)" stroke="#2c4a62" stroke-width="1.6"/>
+      <polygon points="495,628 761.8,628 761.8,648 749.8,658 495,658" fill="#edf2f7" stroke="#2c4a62" stroke-width="1.6"/>
+      <text x="507" y="648" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="800" fill="#1b3c53">alt [Bukti Valid vs Ditolak]</text>
+    </g><line x1="495" y1="766" x2="1720" y2="766" stroke="#2c4a62" stroke-width="1.5" stroke-dasharray="6,5"/><rect x="506" y="660" width="230" height="20" fill="#ffffff"/><text x="512" y="675" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#14633d">[aksi = 'terima' — Bukti Valid]</text><rect x="506" y="772" width="250" height="20" fill="#ffffff"/><text x="512" y="787" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#a4161a">[aksi = 'tolak' — Bukti Tidak Valid]</text><g>
+      <rect x="55" y="872" width="895" height="74" rx="4" fill="rgba(244,247,250,0.45)" stroke="#2c4a62" stroke-width="1.6"/>
+      <polygon points="55,872 278.79999999999995,872 278.79999999999995,892 266.79999999999995,902 55,902" fill="#edf2f7" stroke="#2c4a62" stroke-width="1.6"/>
+      <text x="67" y="892" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="800" fill="#1b3c53">4. Cek Status &amp; Invoice</text>
+    </g><line x1="143" y1="200" x2="462" y2="200" stroke="#1b3c53" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <rect x="151.5" y="179" width="302" height="17" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+      <text x="302.5" y="192" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#112233">1: Pilih menu, tanggal (H+1..H+30) &amp; jam</text><line x1="478" y1="232" x2="872" y2="232" stroke="#1b3c53" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <rect x="513.2" y="211" width="323.6" height="17" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+      <text x="675" y="224" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#112233">2: POST /api/orders (validasi Zod &amp; bisnis)</text><line x1="888" y1="264" x2="1367" y2="264" stroke="#1b3c53" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <rect x="940.5" y="243" width="374" height="17" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+      <text x="1127.5" y="256" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#112233">3: RPC buat_pesanan_katering() — Lock kuota &amp; stok</text><line x1="1367" y1="294" x2="888" y2="294" stroke="#1b3c53" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#openArrow)"/>
+      <rect x="962.1" y="273" width="330.8" height="17" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+      <text x="1127.5" y="286" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#112233">4: Return kode, token_nota, diskon &amp; nominal</text><line x1="872" y1="324" x2="478" y2="324" stroke="#1b3c53" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#openArrow)"/>
+      <rect x="513.2" y="303" width="323.6" height="17" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+      <text x="675" y="316" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#112233">5: 201 Created (detail pesanan &amp; info QRIS)</text><line x1="462" y1="352" x2="143" y2="352" stroke="#1b3c53" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#openArrow)"/>
+      <rect x="151" y="331" width="303" height="17" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+      <text x="302.5" y="344" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#112233">6: Tampilkan halaman QRIS &amp; total tagihan</text><line x1="143" y1="434" x2="462" y2="434" stroke="#1b3c53" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <rect x="165.9" y="413" width="273.2" height="17" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+      <text x="302.5" y="426" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#112233">7: Transfer QRIS &amp; unggah foto bukti</text><line x1="478" y1="462" x2="872" y2="462" stroke="#1b3c53" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <rect x="552.8" y="441" width="244.4" height="17" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+      <text x="675" y="454" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#112233">8: POST /api/orders/[kode]/proof</text><line x1="888" y1="488" x2="1367" y2="488" stroke="#1b3c53" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <rect x="929.7" y="467" width="395.6" height="17" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+      <text x="1127.5" y="480" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#112233">9: Upload bukti-bayar &amp; RPC unggah_bukti_pembayaran()</text><line x1="872" y1="514" x2="478" y2="514" stroke="#1b3c53" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#openArrow)"/>
+      <rect x="524" y="493" width="302" height="17" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+      <text x="675" y="506" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#112233">10: status_bayar = 'menunggu_verifikasi'</text><line x1="1667" y1="592" x2="478" y2="592" stroke="#1b3c53" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <rect x="863.9" y="571" width="417.2" height="17" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+      <text x="1072.5" y="584" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#112233">11: Buka bukti bayar (Signed URL) &amp; pilih Terima / Tolak</text><line x1="478" y1="616" x2="872" y2="616" stroke="#1b3c53" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <rect x="486" y="595" width="378" height="17" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+      <text x="675" y="608" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#112233">12: POST /api/admin/orders/[id]/verify (HttpOnly Cookie)</text><line x1="888" y1="698" x2="1367" y2="698" stroke="#1b3c53" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <rect x="900.9" y="677" width="453.2" height="17" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+      <text x="1127.5" y="690" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#112233">13a: RPC admin_verifikasi_pembayaran('terima') -&gt; lunas + log</text><line x1="1667" y1="728" x2="478" y2="728" stroke="#1b3c53" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <rect x="827.9" y="707" width="489.2" height="17" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+      <text x="1072.5" y="720" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#112233">14a: Ubah status ('Sedang Dimasak' -&gt; 'Siap Diambil' -&gt; 'Selesai')</text><line x1="478" y1="754" x2="872" y2="754" stroke="#1b3c53" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <rect x="524" y="733" width="302" height="17" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+      <text x="675" y="746" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#112233">14b: PATCH /api/admin/orders/[id]/status</text><line x1="888" y1="754" x2="1367" y2="754" stroke="#1b3c53" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <rect x="990.9" y="733" width="273.2" height="17" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+      <text x="1127.5" y="746" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#112233">14c: RPC admin_ubah_status_pesanan()</text><line x1="888" y1="808" x2="1367" y2="808" stroke="#1b3c53" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <rect x="896" y="787" width="463" height="17" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+      <text x="1127.5" y="800" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#112233">13b: RPC admin_verifikasi_pembayaran('tolak', alasan) -&gt; ditolak</text><line x1="872" y1="830" x2="478" y2="830" stroke="#1b3c53" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#openArrow)"/>
+      <rect x="491.6" y="809" width="366.8" height="17" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+      <text x="675" y="822" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#112233">Status ditolak tersimpan (pelanggan unggah ulang)</text><line x1="143" y1="922" x2="462" y2="922" stroke="#1b3c53" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <rect x="151.5" y="901" width="302" height="17" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+      <text x="302.5" y="914" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#112233">15: Cek status (No. WA) &amp; cetak /invoice</text><line x1="478" y1="922" x2="872" y2="922" stroke="#1b3c53" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <rect x="495.2" y="901" width="359.6" height="17" rx="3" fill="#ffffff" fill-opacity="0.92"/>
+      <text x="675" y="914" text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#112233">POST /api/orders/lookup &amp; GET /api/orders/[kode]</text>
+</svg>

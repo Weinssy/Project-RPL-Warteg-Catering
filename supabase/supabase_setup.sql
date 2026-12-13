@@ -1,6 +1,6 @@
 -- =====================================================================
 -- SKEMA DATABASE SUPABASE (POSTGRESQL)
--- Sistem Katering & POS Warteg Pak Sanam (Versi GitHub Pages + Supabase)
+-- Sistem Informasi Pemesanan Katering Warteg Pak Sanam (Next.js + Supabase)
 -- Cara Pakai: Salin seluruh isi file ini dan jalankan di Supabase SQL Editor
 -- =====================================================================
 
@@ -232,7 +232,7 @@ CREATE TABLE IF NOT EXISTS admin_sessions (
 CREATE INDEX IF NOT EXISTS idx_admin_sessions_admin ON admin_sessions (admin_id, kadaluwarsa_pada DESC);
 
 -- =====================================================================
--- KEBIJAKAN ROW LEVEL SECURITY (RLS) KETAT UNTUK GITHUB PAGES
+-- KEBIJAKAN ROW LEVEL SECURITY (RLS) KETAT BASIS DATA PRODUKSI
 -- =====================================================================
 ALTER TABLE menu ENABLE ROW LEVEL SECURITY;
 ALTER TABLE menu_harian ENABLE ROW LEVEL SECURITY;
